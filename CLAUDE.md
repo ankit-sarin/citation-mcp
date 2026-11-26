@@ -15,6 +15,8 @@ and arrive here as task specs.
 **Phase 2.A → 2.F (regression-baseline fixture) — complete.**
 **Phase v0.3.5 (parser rewrite + force_refresh) — complete.**
 
+**Current release: v1.0.5** (annotated tag on `9f2c07b`, 2026-11-19; version DOI 10.5281/zenodo.24357086; concept DOI 10.5281/zenodo.24215783). Releases v1.0.2 to v1.0.5 are described in `CHANGELOG.md`.
+
 - Dual transport: **stdio** (default) and **Streamable HTTP** (`--transport http`),
   both backed by the official `mcp` Python SDK
 - Three tools:
@@ -29,10 +31,12 @@ and arrive here as task specs.
   - **Crossref** — polite-pool, single-source canonical for DOI / title / authors / journal
   - **PubMed** — NCBI E-utilities (esearch + efetch), 10 req/sec with key (3 without)
   - **OpenAlex** — `api_key=` query param (no mailto; deprecated Feb 2026)
-  - **Semantic Scholar** — `x-api-key` header, 20 req/sec authenticated
+  - **Semantic Scholar** — `x-api-key` header; the key's published limit is 1 req/sec, cumulative across endpoints (approval email). About 60 percent of requests return 429 at both 0.5 and 0.7 req/sec, on the search and DOI endpoints alike (CM-110A, CM-110B); the cause is open with Semantic Scholar.
   - **arXiv** — Atom API, 3-second min-spacing lock, opt-in (queried only
     when input has explicit `arxiv_id`, or `resolveIdentifier` is called with
     `from_type='arxiv'`)
+- **Pacing (v1.0.5).** One pacer per database per process, first in first out, no burst, retries included. Code defaults: Semantic Scholar 0.7 req/sec, Crossref list/query 2.5 and single record 8, PubMed 7 with key; OpenAlex unpaced; arXiv one request per 3 s. Limits are per key and pacing is per process: another process on the same keys adds its own full rate, and a directly built client uses the code defaults unless it is given its own pacers.
+- **Bulk budget.** `CITATION_MCP_BULK_BUDGET_SECONDS` (code default 210; deployed 100) sets one deadline per tool call. A database refused by it is listed in `databases_failed` as "<db> skipped: rate budget exhausted". Budget skips are not logged on the verify and bulk paths (`resolveIdentifier` logs them as a warning), and results carrying one are not cached.
 - SQLite cache (aiosqlite) with differential TTL: 14 days for confirmed matches,
   24 hours for no-match outcomes, 14 days for identifier-resolution results
 - Three-layer match-quality scoring:
@@ -47,9 +51,7 @@ and arrive here as task specs.
 
 **Production deployment (Phase 1.D.1).**
 
-- systemd unit at `/etc/systemd/system/citation-mcp.service`, env in drop-in
-  `.service.d/override.conf` (640 root:root) — secrets never inline in the
-  main unit. Process runs as `ankitsarin`, bound to `127.0.0.1:8080`.
+- systemd unit at `/etc/systemd/system/citation-mcp.service`; the main unit carries no `Environment=`. Drop-ins in `.service.d/`, applied in name order: `10-restart.conf` (`RestartPreventExitStatus=2`), `20-budget.conf` (`CITATION_MCP_BULK_BUDGET_SECONDS=100`) and `override.conf` (settings and secrets, 640 root:root; secrets never inline in the main unit). etckeeper tracks `/etc`. Process runs as `ankitsarin`, bound to `127.0.0.1:8080`.
 - Fronted by Cloudflare Tunnel + Cloudflare Access at
   `https://citation-mcp.digitalsurgeon.dev`. Access OTP gates
   `/oauth/authorize` only; all other paths bypass.
@@ -59,6 +61,7 @@ and arrive here as task specs.
   on config errors (e.g. malformed `OAUTH_SIGNING_KEY`) so misconfiguration
   surfaces in `systemctl status` rather than masquerading as a running
   service.
+- An invalid `CITATION_MCP_*` value (a non-number, a rate outside 0.01–1000 per second, or a budget outside 1–3600 s) exits with status 2 naming the variable; `RestartPreventExitStatus=2` stops a restart loop. An empty value means the default.
 - **Resource / audience (AUD-FIX-1024, v1.0.1).** One canonical resource =
   `OAUTH_AUDIENCE` with a single trailing slash stripped
   (`tokens.canonical_resource`). The protected-resource document advertises
@@ -109,7 +112,7 @@ and arrive here as task specs.
 | `CROSSREF_POLITE_EMAIL` | `axsarin@health.ucdavis.edu` | Polite-pool mailto for Crossref + NCBI User-Agent | Crossref runs at default rate |
 | `NCBI_API_KEY` | (none) | NCBI E-utilities key for PubMed | PubMed runs at 3 req/sec instead of 10 |
 | `OPENALEX_API_KEY` | (none) | OpenAlex API key | OpenAlex client disabled; warning logged |
-| `SEMANTIC_SCHOLAR_API_KEY` | (none) | Semantic Scholar Graph API key | Semantic Scholar runs at 1 req/sec |
+| `SEMANTIC_SCHOLAR_API_KEY` | (none) | Semantic Scholar Graph API key | Semantic Scholar runs unauthenticated, at Semantic Scholar's lower anonymous limit; the pacer stays at its configured rate |
 | `CACHE_DB_PATH` | `~/projects/citation-mcp/data/cache.db` | SQLite cache location | n/a |
 | `CITATION_MCP_LOG_LEVEL` | `INFO` | Python logging level | n/a |
 | `OAUTH_SIGNING_KEY` | (none) | HS256 signing key (hex, ≥32 bytes) — **required** in HTTP mode | HTTP server refuses to start |
@@ -119,6 +122,11 @@ and arrive here as task specs.
 | `OAUTH_ALLOW_MISSING_CF_EMAIL` | `false` | Dev escape hatch — bypass `Cf-Access-Authenticated-User-Email` requirement | n/a |
 | `MCP_ORIGIN_ALLOWLIST` | `https://claude.ai` | CSV of allowed Origins for `POST /mcp` (CVE-2026-33252) | n/a |
 | `MCP_HOST_ALLOWLIST` | `citation-mcp.digitalsurgeon.dev,localhost,127.0.0.1` | CSV of allowed Host headers (CVE-2026-35568) | n/a |
+| `CITATION_MCP_RATE_SEMANTIC_SCHOLAR` | `0.7` | Semantic Scholar pacer, req/sec | code default |
+| `CITATION_MCP_RATE_CROSSREF_QUERY` | `2.5` | Crossref list/query pacer, req/sec | code default |
+| `CITATION_MCP_RATE_CROSSREF_SINGLE` | `8` | Crossref single-record pacer, req/sec | code default |
+| `CITATION_MCP_RATE_PUBMED` | `7` | PubMed pacer with key, req/sec | code default |
+| `CITATION_MCP_BULK_BUDGET_SECONDS` | `210` | One deadline per tool call, seconds (deployed 100 via `20-budget.conf`) | code default |
 
 ## How to run locally
 
@@ -139,7 +147,7 @@ on the DGX; logs via `journalctl -u citation-mcp -f`.
 uv run pytest -v
 ```
 
-Current count: **406 passing + 2 skipped**. The passing set is
+Current count: **568 passing + 4 skipped** (measured 2026-11-26). The passing set is
 unit/integration + fixture-validation in `tests/test_regression_30_fixture.py`
 + the AUD-FIX-1024 resource/audience suite (`tests/auth/test_resource_audience.py`,
 58 tests, both config forms, includes the 10-17 `/mcp` 200 regression)
@@ -148,7 +156,7 @@ unit/integration + fixture-validation in `tests/test_regression_30_fixture.py`
 suite (`tests/test_gate_opt1_correctness.py`, T1–T6) + the Phase CMCP-GATE-0615
 citation_count non-gating suite (`tests/test_gate_opt1_citation_count.py`, 6
 tests) and offline-replay acceptance checks (`tests/harness/test_replay.py`,
-skip when their gitignored sidecars are absent). The 2 skipped are live upstream-contract checks in
+skip when their gitignored sidecars are absent). Of the skipped, 2 are live upstream-contract checks in
 `tests/test_arxiv_id_authority_live.py` that run only under
 `CITATION_MCP_LIVE=1` (and `pytest.skip` — never fail — when Semantic Scholar
 is rate-limited/unavailable).
@@ -161,8 +169,8 @@ CITATION_MCP_LIVE=1 uv run pytest -v -k integration
 
 ## Speed targets
 
-- `bulkVerifyCitations` cold cache, 30 typical citations: <15 seconds.
-- Same call, warm cache: <2 seconds.
+- `bulkVerifyCitations`, 30 typical citations, warm cache with every row cached: <2 seconds.
+- Cold cache: no target. At the 0.7 req/sec Semantic Scholar pacer the nightly 30-citation cold pass takes 94–100 s, set by the Semantic Scholar request count (most of them 429 retries) and capped by the deployed 100 s budget. The harness limit is httpx's 120 s per-phase timeout on the one bulk call.
 
 ## Architectural convention
 
@@ -539,6 +547,7 @@ path) is REFUTED.**
   so one hung request can hold a slot ~70s across 4 attempts + backoff.
 - **Keys present** (running systemd env): no `"… is not set"` startup warning in
   the journal for either SS or OpenAlex ⇒ SS runs authenticated (20 rps).
+  (Superseded 2026-11: the key's limit is 1 req/sec and the service paces Semantic Scholar at 0.7 req/sec; see "Pacing (v1.0.5)" above.)
 - **No retry/timeout/backoff test coverage** for the OA/SS/Crossref/PubMed retry
   loops (only arXiv's distinct 429 soft-warning loop is tested).
 - **Fix posture**: largely "working as designed" — the residual failures are
