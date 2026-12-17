@@ -147,17 +147,20 @@ on the DGX; logs via `journalctl -u citation-mcp -f`.
 uv run pytest -v
 ```
 
-Current count: **568 passing + 4 skipped** (measured 2026-11-26). The passing set is
-unit/integration + fixture-validation in `tests/test_regression_30_fixture.py`
-+ the AUD-FIX-1024 resource/audience suite (`tests/auth/test_resource_audience.py`,
-58 tests, both config forms, includes the 10-17 `/mcp` 200 regression)
-+ the 7 deterministic `canonical.arxiv_id` authority/redundancy invariants in
-`tests/test_arxiv_id_authority.py` + the Phase GATE-OPT1 mocked correctness
-suite (`tests/test_gate_opt1_correctness.py`, T1–T6) + the Phase CMCP-GATE-0615
-citation_count non-gating suite (`tests/test_gate_opt1_citation_count.py`, 6
-tests) and offline-replay acceptance checks (`tests/harness/test_replay.py`,
-skip when their gitignored sidecars are absent). Of the skipped, 2 are live upstream-contract checks in
-`tests/test_arxiv_id_authority_live.py` that run only under
+Current count from a clean checkout: **595 passing + 4 skipped** (measured
+2026-12-17). Suites worth knowing by name:
+- `tests/test_regression_30_fixture.py`: fixture validation.
+- `tests/auth/test_resource_audience.py` (58): AUD-FIX-1024 resource/audience, both
+  config forms, includes the 10-17 `/mcp` 200 regression.
+- `tests/test_arxiv_id_authority.py` (7): `canonical.arxiv_id` authority/redundancy.
+- `tests/test_gate_opt1_correctness.py` (T1–T6) and
+  `tests/test_gate_opt1_citation_count.py` (6): mocked correctness checks moved out of the live gate.
+- `tests/harness/test_row_status.py` (19) and `tests/harness/test_cold_payload.py` (8):
+  row status, unexpected tally, cold payload and replay (Phase CM-111B).
+
+Of the skipped, 2 are offline replays in `tests/harness/test_replay.py`, which run only
+where their gitignored sidecars exist. The other 2 are live upstream-contract checks in
+`tests/test_arxiv_id_authority_live.py`, which run only under
 `CITATION_MCP_LIVE=1` (and `pytest.skip` — never fail — when Semantic Scholar
 is rate-limited/unavailable).
 
@@ -306,29 +309,29 @@ explicit deployment spec, not as part of a code change.
 
 ## Regression baseline fixture (Phase 2.F)
 
-- **Fixture lives at `tests/fixtures/regression_30.json`** — 30 verified
-  baseline rows captured against `v0.3.3` stdio transport, stratified
+- **Fixture lives at `tests/fixtures/regression_30.json`** — 30 rows. Inputs and
+  `expected.tolerant` date from the original capture (2026-05-26, `6a4dc81`);
+  `expected.snapshot` is newer (see "Phase CM-111B"). The rows are stratified
   across nine categories: identifier-decisive (8), bibliographic-only
   (6), title-only (4), known-discrepancy (4), pubmed-native-edge (1),
   retracted (2), corrigendum (1), arxiv-opt-in (2), adversarial (2).
 - **Three-tier expected values per row** (Phase 2.A schema):
-  - `expected.hard` — structural assertions that must match exactly
-    (`match_found`, `doi_resolved`, `pmid_resolved`, `arxiv_id_resolved`,
-    `first_author_surname`, `year`, `match_quality`, `confidence` on
-    matched rows; `match_found` + `rejected_by` on adversarial rows).
+  - `expected.hard` — structural assertions that must match exactly. Since
+    Phase GATE-OPT1 only row_029 has any: `match_found: false` and null
+    `doi_resolved`, `pmid_resolved` and `arxiv_id_resolved`. The other 29
+    blocks are empty, and loader Rule 13 rejects positive values.
     **The hard gating set is per-row and data-driven: a field gates iff
     it is a key in that row's `expected.hard` block.** A volatile field is
     de-gated simply by removing its key from `hard` and leaving the
     baseline in `expected.snapshot` (where drift surfaces as a non-gating
-    snapshot diff). See "Per-row hard-tier gate scoping" below for the
-    rows where edition- or availability-volatile fields have been removed.
+    snapshot diff). Phase GATE-OPT1 below did this for every matched row.
   - `expected.tolerant` — citation_count baseline value. **As of Phase
     CMCP-GATE-0615 the ENTIRE citation_count surface (value AND stub state:
     `stub_null` / `stub_zero` / `not_per_source_dict` / the opt-in 10×
     tripwire) is NON-gating.** The anomalies are still computed and emitted
-    as informational telemetry; organic drift surfaces via the snapshot
-    UNEXPECTED mechanism on `canonical.citation_count.*` paths. `tolerance_pct`
-    is retained in the fixture for back-compat but no longer enforced. Plus
+    as informational telemetry. Count drift is listed in the report as
+    informational and never counts as unexpected (see "Phase CM-111B").
+    `tolerance_pct` is retained in the fixture for back-compat but no longer enforced. Plus
     required and forbidden discrepancy entries keyed on `(rule, field)`, and
     `allowed_soft_failures` (e.g. `["arxiv"]` for arXiv-opt-in rows) — both
     computed/reported but NON-gating (only discrepancy *structural*
@@ -336,47 +339,27 @@ explicit deployment spec, not as part of a code change.
   - `expected.snapshot` — full raw response object for delta-style
     regression review when a future code change moves the baseline.
 - **Loader at `tests/fixtures/loader.py`** — `load_regression_30()` reads
-  the fixture and raises `FixtureValidationError` on any of 12
-  structural rule violations (count, row_id sequence, category
-  distribution, source provenance, adversarial constraints,
-  non-adversarial completeness, arXiv-row shape, title-only quality,
-  snapshot presence, allowed_soft_failures subset, discrepancy entry
-  shape). Path is resolved relative to the loader file so pytest cwd
-  doesn't matter.
+  the fixture and raises `FixtureValidationError` on any structural rule
+  violation. Rules are numbered 1–15; Rule 4 is a placeholder and is not checked.
+  Rules 1–12 cover the fixture's structure. Rules 13 and 14 stop upstream-varying
+  fields from re-entering a gating tier, and Rule 15 limits `expected.no_baseline`
+  (see "Phase CM-111B").
+  Path is resolved relative to the loader file so pytest cwd doesn't matter.
 - **`tests/test_regression_30_fixture.py`** runs the loader on every
   test run — fixture cannot drift structurally without the test
   failing fast.
-- **Capture provenance**: `data/regression_30_baseline/` (gitignored)
-  holds the raw stdio responses, the proto-fixture
-  (`fixture_populated.json`), and the protocol-application report
-  (`protocol_report.md`). Edits applied via `scripts/regression_30/`
-  helper scripts (also gitignored). Architect-side decisions for the
-  13 edits applied to the proto-fixture live in `claude.ai` Phase 2.E.3.
-- **Adversarial row 030** ended up on "Path B" — the fallback title
-  ("Comparison of robotic and laparoscopic colectomy outcomes") also
-  cleared all guards and returned a medium-quality match with 9
-  inter-DB discrepancies (Crossref and PubMed resolved to different
-  physical papers). The row now exercises noisy-match-with-multiple-
-  discrepancies regression coverage rather than the originally-intended
-  guard-rejection path. Category retained as `adversarial`; row notes
-  document the deviation.
-
-  **v0.3.5 update:** row_030's match shifted from Araujo et al.
-  (`10.1055/s-0044-1780788`) to Tukra et al. book chapter
-  (`10.1007/978-3-030-58080-3_323-1`) between Phase 2.D baseline
-  (May 26) and v0.3.5 regeneration (May 27). Cause is persistent
-  Crossref index reshuffle, not run-to-run flakiness — back-to-back
-  F.1 and F.1.b regen runs both selected Tukra. The row's
-  `expected.tolerant.discrepancies_required` is and has always been
-  empty `[]`; Phase 2.E deliberately abstained from discrepancy
-  requirements on adversarial-noisy rows because asserting specific
-  tuples on them would be brittle. Snapshot-tier drift on this row is
-  acceptable by design.
-- **Adversarial row 029**'s actual `rejected_by` is
-  `title_similarity_below_floor`, not the originally-intended
-  `year_off_by_more_than_one` — title-only inputs with null-year DB
-  candidates skip the year guard and fall through to title-sim
-  (see Phase 2.D Finding 2 in `data/regression_30_baseline/summary.md`).
+- **Capture provenance**: the original capture (raw stdio responses, proto-fixture,
+  protocol report) is in `data/regression_30_baseline/` (gitignored), and its helper
+  scripts are in `scripts/regression_30/` (tracked). It is the source of the inputs and
+  `expected.tolerant` only; for the snapshot's source see "Phase CM-111B".
+- **Adversarial row 030** is a correct no-match: its input has a title and a year but no
+  author, and no candidate passes the 0.90 title floor (`NO_AUTHOR_TITLE_FLOOR`,
+  v1.0.4). `rejected_by` is `title_similarity_below_floor`, the loader's "Path A".
+  Snapshot tier only, not gating. See "Phase CM-111B" and the row's note.
+- **Adversarial row 029** is a correct no-match: its saved candidate has the input's
+  year, so the year guard does not apply, and the title floor rejects it. `rejected_by`
+  is `title_similarity_below_floor`. The row was first meant to exercise
+  `year_off_by_more_than_one`.
 
 ### Per-row hard-tier gate scoping (edition / availability invariance)
 
@@ -386,24 +369,19 @@ them produces false failures, so those specific keys were removed from the
 affected rows' `expected.hard` (baseline preserved in `expected.snapshot` so
 the drift still surfaces non-gating):
 
-- **row_030 (adversarial)** — gate scoped to edition-invariant fields only
-  (`match_found`, `first_author_surname`, `pmid_resolved: null`,
-  `arxiv_id_resolved: null`); `match_quality` reads from `expected.snapshot`
-  (Crossref re-ranks the Tukra book-chapter editions). Commit `063ab14`.
 - **row_016 / row_028 (`year`)** — both carry the earliest-year
   preprint/publication duality trap (preprint year vs later conference-
   proceedings DOI year; Layer 3 selects earliest). `year` de-gated from
-  `hard`; the loader's **Rule 7** mandatory-non-null-year assertion reads
-  `expected.snapshot.canonical.year` for the named set
-  `YEAR_FROM_SNAPSHOT_ROWS = {"row_016", "row_028"}` instead. Commit `d4b766c`.
+  `hard`; the loader's **Rule 7** requires a non-null year in `expected.snapshot`
+  for every non-adversarial row. Commit `d4b766c`.
 - **row_016 / row_017 / row_028 (`arxiv_id_resolved`)** — de-gated where the
   field is upstream-availability-dependent. row_016 was observed dropping to
   `None` on 2026-06-08 when Semantic Scholar fell; row_016/017 are title-only,
   so arXiv is not queried and **SS is the sole carrier** of `arxiv_id`. row_028
   has arXiv+SS redundancy but its baseline year/edition is volatile.
-  **row_027 keeps `arxiv_id_resolved` gated** — it is echo-backed (explicit
-  arxiv input surfaces via `_empty_canonical_from_input` even on total match
-  loss) and never flips. Commit `d7b787e`. The authority/redundancy logic
+  row_027's `arxiv_id_resolved` is echo-backed: the explicit arxiv input surfaces
+  via `_empty_canonical_from_input` even on total match loss. It therefore stayed gated
+  until Phase GATE-OPT1 emptied the block. Commit `d7b787e`. The authority/redundancy logic
   behind these decisions is locked in by `tests/test_arxiv_id_authority.py`
   (deterministic) + `tests/test_arxiv_id_authority_live.py` (opt-in live
   contract): `canonical.arxiv_id` is fed only by the `[arxiv,
@@ -443,8 +421,8 @@ The reduced hard-tier gate enforces ONLY:
 - **Discrepancy structural shape** — each emitted `discrepancies` entry carries
   `rule`+`field`+`resolved_to`. The old frozen-baseline
   `discrepancies_required`/`forbidden` set-membership is **demoted to
-  non-gating** (it shrank/grew with the live DB set); membership drift now
-  surfaces in the snapshot tier.
+  non-gating** (it shrank/grew with the live DB set); membership drift is
+  listed as informational and never counts as unexpected (see "Phase CM-111B").
 - **Carrier-invariant NEGATIVES** — for no-match/fabrication rows, gate
   `match_found=False` + null `doi`/`pmid`/`arxiv` (a real DB matching a
   fabrication, or surfacing an identifier for one, is always a connector bug).
