@@ -557,6 +557,33 @@ path) is REFUTED.**
   `_BACKOFF_CAP` so a `Retry-After` ≥10s is fully honored. Deferred to a
   separately-approved task.
 
+## Phase CM-111B — snapshot baseline and row status
+
+- **Baseline.** `expected.snapshot` for all 30 rows comes from the 2026-12-16 nightly run
+  (`report_20261216T093001Z`, v1.0.5), a night on which every row was written by its own cold pass.
+  The hard and tolerant blocks were not changed.
+- **Row status**, one per row per night, first match wins:
+  - `not tonight`: the cold pass skipped the row on the time budget and the warm pass returned an
+    older cache entry.
+  - `warm re-fetch`: the row was fetched by the warm pass, so it is not the cold result. Compared
+    and labelled, not counted.
+  - `upstream degraded`: `databases_failed` is not empty.
+  - `compared`: everything else. Only these rows can count as unexpected.
+- **Why `not tonight` exists.** A result with a budget skip is not cached, so the warm pass can return
+  an entry from an earlier night, marked as an ordinary cache hit.
+- **Unexpected tally.** `canonical.citation_count` and `discrepancies` never count; the report lists
+  them as informational.
+- **`expected.no_baseline`** lists snapshot fields that are not compared because a database failed on the
+  baseline night (rows 006 and 026: `paper_id` and the three lists naming the databases). Loader Rule 15
+  allows it only on a row whose snapshot records a failed database.
+- **Files.** Each run also writes `report_<stamp>.cold.json`, the cold pass's responses. `harness.replay`
+  reads it when present. Without it, a cache hit has freshness `unknown`; `--cold-skipped row_016,row_018`
+  supplies the skipped rows from other evidence.
+- **Report line.** `**Snapshot:**` names rows whose decision or identity fields changed, then the counts.
+- **Row 030** now covers the v1.0.4 no-author title floor (0.90). No match is its correct result. This
+  replaces the earlier description of the row as edition re-ranking coverage.
+- None of this gates. The hard and tolerant tiers decide PASS or FAIL as before.
+
 ## Phase 1.D.1 / 1.D.4 known limitations (1.D.2 backlog)
 
 - **Orphan DCR clients accumulate.** Each failed connector bring-up
