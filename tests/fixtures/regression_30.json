@@ -5572,7 +5572,7 @@
       "row_id": "row_029",
       "category": "adversarial",
       "source": "hand_curated",
-      "notes": "Originally intended to exercise year_off_by_more_than_one guard; actually exercises title_similarity_below_floor because title-only inputs with null-year DB candidates skip the year guard and fall through to title-sim. See Phase 2.D Finding 2.",
+      "notes": "Its rejected_by is title_similarity_below_floor: the saved candidate has the input's year, so the year guard does not apply, and the title floor rejects it. The row was first meant to exercise year_off_by_more_than_one. See Phase 2.D Finding 2.",
       "input": {
         "title": "Autonomous robotic laparoscopic surgery for intestinal anastomosis",
         "year": 2017
