@@ -1,7 +1,7 @@
 {
   "fixture_version": "1.0",
-  "generated_at": "2026-05-26T16:58:34Z",
-  "citation_mcp_version_at_baseline": "0.3.3",
+  "generated_at": "2026-12-16T09:30:01+00:00",
+  "citation_mcp_version_at_baseline": "1.0.5",
   "tolerance_defaults": {
     "citation_count_pct": 20,
     "confidence_abs": 0.05
@@ -115,7 +115,7 @@
             "type": "journal-article",
             "year": 2016,
             "citation_count": {
-              "openalex": 20,
+              "openalex": 25,
               "semantic_scholar": 21
             },
             "sources": [
@@ -264,7 +264,7 @@
             "year": 2020,
             "citation_count": {
               "openalex": 18,
-              "semantic_scholar": 0
+              "semantic_scholar": 1
             },
             "sources": [
               "crossref",
@@ -334,7 +334,7 @@
                   },
                   {
                     "family": "Prokhorenko",
-                    "given": "L. S."
+                    "given": "Leonid S."
                   },
                   {
                     "family": "Grigorieva",
@@ -346,7 +346,45 @@
                   },
                   {
                     "family": "Poduraev",
-                    "given": "Yury"
+                    "given": "Yury V."
+                  },
+                  {
+                    "family": "Панченков",
+                    "given": "Д. Н."
+                  }
+                ],
+                "semantic_scholar": [
+                  {
+                    "family": "Levin",
+                    "given": "A. A."
+                  },
+                  {
+                    "family": "Klimov",
+                    "given": "D."
+                  },
+                  {
+                    "family": "Nechunaev",
+                    "given": "A."
+                  },
+                  {
+                    "family": "Vorotnikov",
+                    "given": "A."
+                  },
+                  {
+                    "family": "Prokhorenko",
+                    "given": "L."
+                  },
+                  {
+                    "family": "Grigorieva",
+                    "given": "E."
+                  },
+                  {
+                    "family": "Astakhov",
+                    "given": "D."
+                  },
+                  {
+                    "family": "Poduraev",
+                    "given": "Y."
                   },
                   {
                     "family": "Панченков",
@@ -407,11 +445,11 @@
               "field": "citation_count",
               "values": {
                 "openalex": 18,
-                "semantic_scholar": 0
+                "semantic_scholar": 1
               },
               "resolved_to": {
                 "openalex": 18,
-                "semantic_scholar": 0
+                "semantic_scholar": 1
               },
               "rule": "report_both_diff_gt_20pct"
             }
@@ -538,8 +576,8 @@
             "type": "journal-article",
             "year": 2022,
             "citation_count": {
-              "openalex": 343,
-              "semantic_scholar": 306
+              "openalex": 542,
+              "semantic_scholar": 410
             },
             "sources": [
               "crossref",
@@ -567,6 +605,18 @@
               },
               "resolved_to": "journal-article",
               "rule": "highest_authority_db"
+            },
+            {
+              "field": "citation_count",
+              "values": {
+                "openalex": 542,
+                "semantic_scholar": 410
+              },
+              "resolved_to": {
+                "openalex": 542,
+                "semantic_scholar": 410
+              },
+              "rule": "report_both_diff_gt_20pct"
             }
           ],
           "requires_review": false,
@@ -683,12 +733,12 @@
             "volume": "136",
             "issue": "1",
             "pages": "165-168",
-            "abstract": "Treatment decisions for prostate cancer (PCa) still rely on histological confirmation from a biopsy [1]. In today's precision medicine era, cutting-edge technologies are revolutionising clinical practice. Although the potential of robotic surgery in urology is widely acknowledged, the possibility of robot-assisted prostate biopsies (RA-PBx) remains largely unexplored [2]. Newly available RA-PBx systems, such as the Biobot Mona Lisa (Biobot Surgical, Singapore), combine robotic precision with the transperineal approach, offering accurate PCa mapping, efficient site storage, and potential benefits for focal treatments [3, 4]. Moreover, they promise lower complication and infective rates, as well as improved patient comfort by enabling a minimally invasive sampling process that requires only two puncture sites [5-7]. This study aims to demonstrate the RA-PBx process using the Biobot platform and to evaluate its feasibility and safety. Between July 2023 and July 2024, 44 consecutive patients with suspected PCa underwent a transperineal RA-PBx using the second generation of the Biobot MRI/TRUS fusion system. If clinically feasible, multiparametric MRI (mpMRI) was performed on patients prior to the biopsy. mpMRI was conducted and analysed according to the Prostate Imaging Reporting and Data System (PI-RADS)-v2 classification system [8]. Before RA-PBx, both the prostate and the target lesions identified on MRI are segmented in the Biobot software. On the day of the biopsy, the patient is placed in the lithotomy position under sedation or general anaesthesia with laryngeal mask and receives antimicrobial prophylaxis. The Biobot system is then set up. This system requires an external ultrasound device; in this study, the BK 5000 ultrasound system with the 9048 high-resolution biplane transducer (BK Medical, Burlington, MA, USA) was used. The Biobot system consists of two main components: the control system and the robotic arm. The control system, operated via a touch-screen monitor, allows for biopsy planning and continuous monitoring of the procedure. The software-controlled robotic arm, with its multiple joints, first facilitates manual positioning of the ultrasound probe in the patient's rectum to achieve an optimal view of the prostate, followed by RA-PBx execution (Fig. 1). The software guides the surgeon through several steps, starting with setting the prostate's apical and base limits. It then scans the prostate every 0.5 mm to generate a three-dimensional ultrasound visualisation. After segmentation, the surgeon can refine the model by adjusting the segmentation markers. Once biopsy planning is complete, the system positions the device to align the biopsy needle track with the target area specified in the software, using the skin as the centre of rotation. The clinician manually inserts the biopsy needle (Bard Max Core, Tempe, AZ, USA) to the required depth defined by the system without requiring any needle or sheath and acquires the biopsy sample. The system autonomously adjusts the needle's angle and depth to ensure precise and reproducible biopsies. Unlike techniques that use a coaxial needle, this system punctures the skin for each biopsy sample. However, the procedure is still completed with only two perineal access points, one per hemigland (see accompanying Video S1). When the pathological results become available, a dedicated software platform facilitates the review of the biopsy findings. By selecting the positive tumour cores, the system visually displays these cores within the prostate (Fig. 2). This enhances understanding of the tumour's location, which can be valuable for planning future focal treatments if clinically indicated. Data were retrospectively collected. For each patient, demographic information, urological history, MRI data, biopsy details, peri-operative complications, and treatment actions were recorded. Data are presented as medians with interquartile ranges for continuous variables and as relative frequencies for categorical variables. The study included 44 patients with a median (IQR) age of 64.5 (58.7–70) years and a median (IQR) PSA level of 8.35 (5.57–10.97) ng/mL. Of these, 22 patients were biopsy-naïve, six underwent biopsy due to persistent clinical suspicion, nine had confirmatory biopsies following previous random sampling and seven were biopsied within an active surveillance setting. Preoperative mpMRI indicated suspicious areas in 37 patients, was negative in four patients and was not conducted in three patients due to the presence of MRI-incompatible implants. Targeted biopsies diagnosed PCa in 21 patients. Additionally, PCa was identified in five patients with initially negative targeted biopsies through randomised core biopsies. Of these five patients, four had International Society of Urological Pathology (ISUP) grade 1 PCa with less than 20% core involvement, and one had ISUP grade 2 tumours with 30% core involvement. In the seven patients who underwent systematic biopsy only, three cases of ISUP grade 1 and two cases of ISUP grade 2 were detected. Pathology revealed normal prostatic tissue in 10 patients and high-grade prostatic intraepithelial neoplasia in three patients. PCa was found in 31 patients, with most cases being ISUP grade 1 (12/31) and ISUP grade 2 (9/31). The median procedure time per patient was 31 min, including 3 min for ultrasound prostate scanning, 5 min for prostate modelling on the ultrasound scan, 7 min for biopsy planning and 16 min for biopsy execution. Procedure time progressively decreased with increased experience. No technical issues were encountered during the 44 procedures. No intra-operative complications were recorded, but one postoperative case of acute urinary retention associated with a UTI was observed. This Clavien–Dindo grade 2 complication was successfully treated with catheterisation and antibiotic therapy. This study has several limitations. First, the sample size was small, and the lack of a control group limits direct comparisons with other biopsy techniques. Second, while the Biobot system demonstrated high reliability and effectiveness in this preliminary study, its performance relative to state-of-the-art non-robotic MRI fusion platforms remains to be fully evaluated. Concerns may arise regarding the cost implications and time efficiency of the procedure compared to standard techniques. Although the median procedure time was 31 min, future studies should assess whether the learning curve and robotic assistance justify potential additional costs. It is also worth noting that the system currently lacks the capability for automatic prostate segmentation, and any patient movement requires manual repositioning of the device. In conclusion, although preliminary, these data highlight the effectiveness and safety of the Biobot robotic system in assisting urologists with prostate biopsies. The system's high detection rate for clinically significant PCa and the absence of major technical issues underscores its reliability. Additionally, the precise PCa mapping and the ability to store and quickly revisit biopsied sites suggest potential benefits for focal treatments. Further research is warranted to compare this biopsy technique to more established ones and to better define its role in the current prostate biopsy armamentarium. Srinivas Vourganti has received a training grant from Biobot Surgical, which supports educational or research activities related to training in the use of their technology. Additionally, he is a consultant for the development of the Biobot system for use in focal therapy procedures. There are no conflicts of interest for any of the other authors. Video S1. Step-by-step biopsy execution and preliminary results. Please note: The publisher is not responsible for the content or functionality of any supporting information supplied by the authors. Any queries (other than missing content) should be directed to the corresponding author for the article.",
+            "abstract": null,
             "type": "journal-article",
             "year": 2025,
             "citation_count": {
-              "openalex": 3,
-              "semantic_scholar": 3
+              "openalex": 5,
+              "semantic_scholar": 5
             },
             "sources": [
               "crossref",
@@ -703,6 +753,7 @@
               "values": {
                 "crossref": "Robot‐assisted\n                    <scp>MRI</scp>\n                    /\n                    <scp>US</scp>\n                    fusion transperineal prostate biopsy using the Biobot system: a single‐centre experience",
                 "pubmed": "Robot-assisted MRI/US fusion transperineal prostate biopsy using the Biobot system: a single-centre experience.",
+                "openalex": "Robot‐assisted MRI / US fusion transperineal prostate biopsy using the Biobot system: a single‐centre experience",
                 "semantic_scholar": "Robot‐assisted MRI/US fusion transperineal prostate biopsy using the Biobot system: a single‐centre experience"
               },
               "resolved_to": "Robot‐assisted\n                    <scp>MRI</scp>\n                    /\n                    <scp>US</scp>\n                    fusion transperineal prostate biopsy using the Biobot system: a single‐centre experience",
@@ -834,8 +885,8 @@
             "type": "journal-article",
             "year": 2013,
             "citation_count": {
-              "openalex": 13,
-              "semantic_scholar": 10
+              "openalex": 16,
+              "semantic_scholar": 11
             },
             "sources": [
               "crossref",
@@ -873,15 +924,15 @@
                 "openalex": [
                   {
                     "family": "Bauzano",
-                    "given": "E."
+                    "given": "Enrique"
                   },
                   {
-                    "family": "García-Morales",
-                    "given": "I."
+                    "family": "Garcia-Morales",
+                    "given": "Isabel"
                   },
                   {
                     "family": "Saz-Orozco",
-                    "given": "P. del"
+                    "given": "Pablo del"
                   },
                   {
                     "family": "Fraile",
@@ -903,11 +954,11 @@
                   },
                   {
                     "family": "Saz-Orozco",
-                    "given": "P."
+                    "given": "P. del"
                   },
                   {
-                    "family": "Marinero",
-                    "given": "J. F."
+                    "family": "Fraile",
+                    "given": "J."
                   },
                   {
                     "family": "Muñoz",
@@ -951,12 +1002,12 @@
             {
               "field": "citation_count",
               "values": {
-                "openalex": 13,
-                "semantic_scholar": 10
+                "openalex": 16,
+                "semantic_scholar": 11
               },
               "resolved_to": {
-                "openalex": 13,
-                "semantic_scholar": 10
+                "openalex": 16,
+                "semantic_scholar": 11
               },
               "rule": "report_both_diff_gt_20pct"
             }
@@ -1019,8 +1070,7 @@
           "databases_confirmed": [
             "crossref",
             "openalex",
-            "pubmed",
-            "semantic_scholar"
+            "pubmed"
           ],
           "databases_queried": [
             "crossref",
@@ -1028,13 +1078,15 @@
             "pubmed",
             "semantic_scholar"
           ],
-          "databases_failed": [],
+          "databases_failed": [
+            "semantic_scholar"
+          ],
           "canonical": {
             "doi": "10.1007/s10916-019-1460-9",
             "pmid": "31760504",
             "arxiv_id": null,
             "openalex_id": "W2989672669",
-            "paper_id": "0ce4e099b74ec1be31142503ee538da9c8173539",
+            "paper_id": null,
             "title": "Adaptive Fusion-Based Autonomous Laparoscope Control for Semi-Autonomous Surgery",
             "authors": [
               {
@@ -1063,14 +1115,12 @@
             "type": "journal-article",
             "year": 2019,
             "citation_count": {
-              "openalex": 27,
-              "semantic_scholar": 14
+              "openalex": 9
             },
             "sources": [
               "crossref",
               "openalex",
-              "pubmed",
-              "semantic_scholar"
+              "pubmed"
             ]
           },
           "discrepancies": [
@@ -1082,27 +1132,27 @@
               },
               "resolved_to": "journal-article",
               "rule": "highest_authority_db"
-            },
-            {
-              "field": "citation_count",
-              "values": {
-                "openalex": 27,
-                "semantic_scholar": 14
-              },
-              "resolved_to": {
-                "openalex": 27,
-                "semantic_scholar": 14
-              },
-              "rule": "report_both_diff_gt_20pct"
             }
           ],
           "requires_review": false,
-          "warnings": [],
+          "warnings": [
+            {
+              "source": "semantic_scholar",
+              "level": "error",
+              "message": "semantic_scholar request failed: HTTPStatusError: Client error '429 ' for url 'https://api.semanticscholar.org/graph/v1/paper/DOI:10.1007/s10916-019-1460-9?fields=paperId%2CcorpusId%2CexternalIds%2Ctitle%2Cauthors%2Cyear%2Cvenue%2CpublicationVenue%2Cjournal%2Cabstract%2CcitationCount%2CpublicationTypes'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+            }
+          ],
           "score_breakdown": {
             "layer": "identifier",
             "matched_identifier": "doi"
           }
-        }
+        },
+        "no_baseline": [
+          "canonical.paper_id",
+          "canonical.sources",
+          "databases_confirmed",
+          "databases_failed"
+        ]
       }
     },
     {
@@ -1198,8 +1248,8 @@
             "type": "journal-article",
             "year": 2023,
             "citation_count": {
-              "openalex": 3,
-              "semantic_scholar": 4
+              "openalex": 4,
+              "semantic_scholar": 5
             },
             "sources": [
               "crossref",
@@ -1226,18 +1276,6 @@
               },
               "resolved_to": "journal-article",
               "rule": "highest_authority_db"
-            },
-            {
-              "field": "citation_count",
-              "values": {
-                "openalex": 3,
-                "semantic_scholar": 4
-              },
-              "resolved_to": {
-                "openalex": 3,
-                "semantic_scholar": 4
-              },
-              "rule": "report_both_diff_gt_20pct"
             }
           ],
           "requires_review": false,
@@ -1352,8 +1390,8 @@
             "type": "journal-article",
             "year": 2024,
             "citation_count": {
-              "openalex": 2,
-              "semantic_scholar": 4
+              "openalex": 26,
+              "semantic_scholar": 23
             },
             "sources": [
               "crossref",
@@ -1373,15 +1411,6 @@
               "rule": "highest_authority_db"
             },
             {
-              "field": "abstract",
-              "values": {
-                "pubmed": "Intraoperative soft tissue manipulation is a critical challenge in autonomous robotic surgery. Furthermore, the intricate in vivo environment surrounding the target soft tissues poses additional hindrances to autonomous robotic decision-making. Previous studies assumed the grasping point was known and the target deformation could be achieved. The constraints were assumed to be constant during the operation, and there were no obstacles around the soft tissue. To address these problems, an intuition-guided deep reinforcement learning framework based on soft actor-critic (ID-SAC) was proposed for soft tissue manipulation under unknown constraints. The SAC algorithm is automatically activated upon encountering an obstacle, and the designed intuitive manipulation (IM) strategy is used to pull soft tissues toward the target shape directly when the obstacle is distant. A regulator factor is designed as an action within this framework to coordinate the IM approach and the SAC network. A reward function is designed to balance the exploration and exploitation of large deformations. Simultaneously, we proposed an autonomous grasp point selection neural network to prevent the impractical selection of grasp points, ensuring they can reach the target while avoiding grasping lesions and constrained areas. Successful simulation results confirmed that the proposed framework can manipulate the soft tissue while avoiding obstacles and adding new positional constraints. Compared with the SAC algorithm, the proposed framework can markedly increase the robotic soft tissue manipulation ability by automatically adjusting the regulator factors.",
-                "openalex": "environment surrounding the target soft tissues poses additional hindrances to autonomous robotic decision-making. Previous studies assumed the grasping point was known and the target deformation could be achieved. The constraints were assumed to be constant during the operation, and there were no obstacles around the soft tissue. To address these problems, an intuition-guided deep reinforcement learning framework based on soft actor-critic (ID-SAC) was proposed for soft tissue manipulation under unknown constraints. The SAC algorithm is automatically activated upon encountering an obstacle, and the designed intuitive manipulation (IM) strategy is used to pull soft tissues toward the target shape directly when the obstacle is distant. A regulator factor is designed as an action within this framework to coordinate the IM approach and the SAC network. A reward function is designed to balance the exploration and exploitation of large deformations. Simultaneously, we proposed an autonomous grasp point selection neural network to prevent the impractical selection of grasp points, ensuring they can reach the target while avoiding grasping lesions and constrained areas. Successful simulation results confirmed that the proposed framework can manipulate the soft tissue while avoiding obstacles and adding new positional constraints. Compared with the SAC algorithm, the proposed framework can markedly increase the robotic soft tissue manipulation ability by automatically adjusting the regulator factors."
-              },
-              "resolved_to": "Intraoperative soft tissue manipulation is a critical challenge in autonomous robotic surgery. Furthermore, the intricate in vivo environment surrounding the target soft tissues poses additional hindrances to autonomous robotic decision-making. Previous studies assumed the grasping point was known and the target deformation could be achieved. The constraints were assumed to be constant during the operation, and there were no obstacles around the soft tissue. To address these problems, an intuition-guided deep reinforcement learning framework based on soft actor-critic (ID-SAC) was proposed for soft tissue manipulation under unknown constraints. The SAC algorithm is automatically activated upon encountering an obstacle, and the designed intuitive manipulation (IM) strategy is used to pull soft tissues toward the target shape directly when the obstacle is distant. A regulator factor is designed as an action within this framework to coordinate the IM approach and the SAC network. A reward function is designed to balance the exploration and exploitation of large deformations. Simultaneously, we proposed an autonomous grasp point selection neural network to prevent the impractical selection of grasp points, ensuring they can reach the target while avoiding grasping lesions and constrained areas. Successful simulation results confirmed that the proposed framework can manipulate the soft tissue while avoiding obstacles and adding new positional constraints. Compared with the SAC algorithm, the proposed framework can markedly increase the robotic soft tissue manipulation ability by automatically adjusting the regulator factors.",
-              "rule": "highest_authority_db"
-            },
-            {
               "field": "type",
               "values": {
                 "crossref": "journal-article",
@@ -1389,18 +1418,6 @@
               },
               "resolved_to": "journal-article",
               "rule": "highest_authority_db"
-            },
-            {
-              "field": "citation_count",
-              "values": {
-                "openalex": 2,
-                "semantic_scholar": 4
-              },
-              "resolved_to": {
-                "openalex": 2,
-                "semantic_scholar": 4
-              },
-              "rule": "report_both_diff_gt_20pct"
             }
           ],
           "requires_review": false,
@@ -1493,12 +1510,12 @@
             "journal_iso_abbrev": null,
             "volume": "1",
             "issue": "1",
-            "pages": null,
+            "pages": "9",
             "abstract": "BackgroundIn traditional laparoscopic hysterectomy, an assistant is typically assigned to hold a uterus manipulator to facilitate the surgical procedures. The responsibility of the assistant is to position the uterus according to the primary surgeon’s instructions. Throughout the surgery, which typically lasts more than 90 min, the assistant has to support the uterus manipulator with his/her hands, which easily causes fatigue to the assistant and eventually affects the manipulation performance and threatens the patient. Moreover, the manipulation done by the assistant may not always be satisfactory from the primary surgeon’s point of view. Thus, having a robot assistant which can release the human assistant’s hands from the manipulation task and allow the primary surgeon to directly position the patient’s uterus can be a solution.MethodsA four degrees of freedom (DOF) robot assistant is designed for positioning the patient’s uterus during hysterectomy. The robot assistant is composed of three parts, a 3-DOF robotic positioning arm, a 1-DOF motorized uterus manipulator, and a supporting stand of the robot. To improve safety, the remote center of motion (RCM) mechanism is applied to the design of the robotic positioning arm. The positioning arm generates a partial spherical workspace and allows the manipulation of uterus to be done in a decoupled manner. To enhance the ability of the robot assistant to perform anteversion and retroversion motions, the motorized uterus manipulator is designed. The robot assistant is mounted to the operating table through the supporting stand.ResultsA prototype of the robot assistant is built, and experiments are conducted to verify the performance of the prototype. It is shown that the prototype is able to respond to the user’s instructions accordingly and manipulates the uterus of a manikin to a desired position. Performances of robot manipulation and human manipulation are also compared. It is shown that the robot assistant can retain the manikin’s uterus in a specified position in a more stable manner.ConclusionsOur experimental study shows that the use of a robot is a feasible alternative to position the uterus. By using this type of system, costs can be reduced and safety can be improved.",
             "type": "journal-article",
             "year": 2014,
             "citation_count": {
-              "openalex": 10,
+              "openalex": 14,
               "semantic_scholar": 11
             },
             "sources": [
@@ -1534,6 +1551,18 @@
               },
               "resolved_to": "journal-article",
               "rule": "highest_authority_db"
+            },
+            {
+              "field": "citation_count",
+              "values": {
+                "openalex": 14,
+                "semantic_scholar": 11
+              },
+              "resolved_to": {
+                "openalex": 14,
+                "semantic_scholar": 11
+              },
+              "rule": "report_both_diff_gt_20pct"
             }
           ],
           "requires_review": false,
@@ -1658,7 +1687,7 @@
             "type": "journal-article",
             "year": 2016,
             "citation_count": {
-              "openalex": 28,
+              "openalex": 27,
               "semantic_scholar": 20
             },
             "sources": [
@@ -1742,7 +1771,7 @@
                   },
                   {
                     "family": "Rossi",
-                    "given": "G."
+                    "given": "G. De"
                   },
                   {
                     "family": "Secchi",
@@ -1757,7 +1786,7 @@
                     "given": "P."
                   },
                   {
-                    "family": "Bonfè",
+                    "family": "Bonfé",
                     "given": "M."
                   }
                 ]
@@ -1815,11 +1844,11 @@
             {
               "field": "citation_count",
               "values": {
-                "openalex": 28,
+                "openalex": 27,
                 "semantic_scholar": 20
               },
               "resolved_to": {
-                "openalex": 28,
+                "openalex": 27,
                 "semantic_scholar": 20
               },
               "rule": "report_both_diff_gt_20pct"
@@ -1942,8 +1971,8 @@
             "type": "journal-article",
             "year": 2020,
             "citation_count": {
-              "openalex": 64,
-              "semantic_scholar": 60
+              "openalex": 78,
+              "semantic_scholar": 68
             },
             "sources": [
               "crossref",
@@ -1956,7 +1985,7 @@
               "field": "abstract",
               "values": {
                 "semantic_scholar": "Suturing is required in almost all surgeries but it is challenging to perform with surgical robots due to limited vision and/or haptic feedback. To tackle this problem, we present an autonomous suturing framework that encompasses a novel needle path planner, as well as an accurate needle pose estimator and a six degrees-of-freedom controller. A novel needle grasper is developed that enables needle pose estimation both inside and outside the tissue. The framework was evaluated experimentally using the Raven IV surgical system and important suture parameters were quantified. The experiment results confirmed a needle pose estimation accuracy of <inline-formula><tex-math notation=\"LaTeX\">$< $</tex-math></inline-formula> 0.87 mm in position and <inline-formula><tex-math notation=\"LaTeX\">$< $</tex-math></inline-formula> 3.46<inline-formula><tex-math notation=\"LaTeX\">$^\\circ$</tex-math></inline-formula> in orientation across all directions. Moreover, the results revealed that using the proposed framework enabled following the reference needle trajectories with errors of 2.07 mm in position and 4.29<inline-formula><tex-math notation=\"LaTeX\">$^\\circ$</tex-math></inline-formula> in orientation. These are drastic improvements of more than 10× in position and 5× in orientation compared to the Raven IV kinematic controller. Additionally, the results verified that our framework delivered the desired clinical suture parameters successfully across tissue phantom environments with different mechanical properties and under various needle trajectories. A supplementary video can be found at: <uri>http://bionics.seas.ucla.edu/research/surgeryproject18.htmlhttp://bionics.seas.ucla.edu/research/surgeryproject18</uri>",
-                "openalex": "Suturing is required in almost all surgeries but it is challenging to perform with surgical robots due to limited vision and/or haptic feedback. To tackle this problem, we present an autonomous suturing framework that encompasses a novel needle path planner, as well as an accurate needle pose estimator and a six degrees-of-freedom controller. A novel needle grasper is developed that enables needle pose estimation both inside and outside the tissue. The framework was evaluated experimentally using the Raven IV surgical system and important suture parameters were quantified. The experiment results confirmed a needle pose estimation accuracy of <; 0.87 mm in position and <; 3.46 <sup xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">°</sup> in orientation across all directions. Moreover, the results revealed that using the proposed framework enabled following the reference needle trajectories with errors of 2.07 mm in position and 4.29 <sup xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">°</sup> in orientation. These are drastic improvements of more than 10× in position and 5× in orientation compared to the Raven IV kinematic controller. Additionally, the results verified that our framework delivered the desired clinical suture parameters successfully across tissue phantom environments with different mechanical properties and under various needle trajectories. A supplementary video can be found at: http://bionics.seas.ucla.edu/research/surgeryproject18.htmlhttp://bionics.seas.ucla.edu/research/surgeryproject18"
+                "openalex": "Suturing is required in almost all surgeries but it is challenging to perform with surgical robots due to limited vision and/or haptic feedback. To tackle this problem, we present an autonomous suturing framework that encompasses a novel needle path planner, as well as an accurate needle pose estimator and a six degrees-of-freedom controller. A novel needle grasper is developed that enables needle pose estimation both inside and outside the tissue. The framework was evaluated experimentally using the Raven IV surgical system and important suture parameters were quantified. The experiment results confirmed a needle pose estimation accuracy of°in orientation across all directions. Moreover, the results revealed that using the proposed framework enabled following the reference needle trajectories with errors of 2.07 mm in position and 4.29°in orientation. These are drastic improvements of more than 10× in position and 5× in orientation compared to the Raven IV kinematic controller. Additionally, the results verified that our framework delivered the desired clinical suture parameters successfully across tissue phantom environments with different mechanical properties and under various needle trajectories. A supplementary video can be found at: http://bionics.seas.ucla.edu/research/surgeryproject18.htmlhttp://bionics.seas.ucla.edu/research/surgeryproject18"
               },
               "resolved_to": "Suturing is required in almost all surgeries but it is challenging to perform with surgical robots due to limited vision and/or haptic feedback. To tackle this problem, we present an autonomous suturing framework that encompasses a novel needle path planner, as well as an accurate needle pose estimator and a six degrees-of-freedom controller. A novel needle grasper is developed that enables needle pose estimation both inside and outside the tissue. The framework was evaluated experimentally using the Raven IV surgical system and important suture parameters were quantified. The experiment results confirmed a needle pose estimation accuracy of <inline-formula><tex-math notation=\"LaTeX\">$< $</tex-math></inline-formula> 0.87 mm in position and <inline-formula><tex-math notation=\"LaTeX\">$< $</tex-math></inline-formula> 3.46<inline-formula><tex-math notation=\"LaTeX\">$^\\circ$</tex-math></inline-formula> in orientation across all directions. Moreover, the results revealed that using the proposed framework enabled following the reference needle trajectories with errors of 2.07 mm in position and 4.29<inline-formula><tex-math notation=\"LaTeX\">$^\\circ$</tex-math></inline-formula> in orientation. These are drastic improvements of more than 10× in position and 5× in orientation compared to the Raven IV kinematic controller. Additionally, the results verified that our framework delivered the desired clinical suture parameters successfully across tissue phantom environments with different mechanical properties and under various needle trajectories. A supplementary video can be found at: <uri>http://bionics.seas.ucla.edu/research/surgeryproject18.htmlhttp://bionics.seas.ucla.edu/research/surgeryproject18</uri>",
               "rule": "highest_authority_db"
@@ -2083,8 +2112,8 @@
             "type": "journal-article",
             "year": 2021,
             "citation_count": {
-              "openalex": 14,
-              "semantic_scholar": 8
+              "openalex": 19,
+              "semantic_scholar": 11
             },
             "sources": [
               "crossref",
@@ -2105,12 +2134,12 @@
             {
               "field": "citation_count",
               "values": {
-                "openalex": 14,
-                "semantic_scholar": 8
+                "openalex": 19,
+                "semantic_scholar": 11
               },
               "resolved_to": {
-                "openalex": 14,
-                "semantic_scholar": 8
+                "openalex": 19,
+                "semantic_scholar": 11
               },
               "rule": "report_both_diff_gt_20pct"
             }
@@ -2208,7 +2237,7 @@
               },
               {
                 "family": "Kormushev",
-                "given": "Petar"
+                "given": "Petar S."
               }
             ],
             "journal": "IEEE Transactions on Automation Science and Engineering",
@@ -2216,11 +2245,11 @@
             "volume": "21",
             "issue": "1",
             "pages": "241-256",
-            "abstract": "Accurate robot kinematic modelling is a major component for autonomous robot control to guarantee safety and precision during task execution. In surgical robotics complex robotic structures and actuation mechanisms are generally employed, therefore machine learning techniques can be adopted to build the model of the robot. Probabilistic neural networks are a class of learning approaches that provide information about the uncertainty of the learnt models. In this work we compare two different probabilistic neural networks (Bayesian and Evidential Neural Networks) to model the kinematics of a surgical robotic instrument and propose a control strategy based on Hierarchical Quadratic Programming (HQP) capable of exploiting the model uncertainty to improve the accuracy and safety of the controller. Simulation and real world experiments on different autonomous path tracking tasks show that the model uncertainty highly affects the control performances and prove the effectiveness of the proposed controller in improving task execution. <italic xmlns:mml=\"http://www.w3.org/1998/Math/MathML\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">Note to Practitioners</i> —The push towards reducing invasiveness and patient’s traumas in surgery has lead to the requirement of miniaturized and highly articulated robots. This however comes at the cost of having systems that are hard to model and control, which is one of the major limitations for autonomy in surgical robotics. Machine learning has become very effective in modelling complex systems and probabilistic approaches additionally allow estimating the confidence of the learnt model. In robotics field where high precision is required to perform an autonomous task, like in minimally invasive surgery, the robot model needs to be very accurate and controllers need to guarantee safety in performing the desired task, while satisfying additional motion constraints imposed by the application scenario. This work proposes the use of probabilistic neural networks to model the complexity of a surgical robotic instrument and a control strategy capable of ensuring safety by maximizing model’s confidence and guaranteeing satisfaction of imposed motion constraints. In this work a macro-micro manipulator setup is employed, consisting of an articulated surgical robotic instrument connected to a serial-link manipulator. The proposed modelling and control approaches can be used in any other field where controllers need to highly rely on the robot model due to limitations in using external sensors and where leveraging information about model’s confidence can be beneficial. Currently, the work focuses only on pure kinematic modelling and control, thus neglecting any possible interaction with the environment. Future work will focus on addressing this limitation in order to ensure proper force control and effective autonomy.",
+            "abstract": "Accurate robot kinematic modelling is a major component for autonomous robot control to guarantee safety and precision during task execution. In surgical robotics complex robotic structures and actuation mechanisms are generally employed, therefore machine learning techniques can be adopted to build the model of the robot. Probabilistic neural networks are a class of learning approaches that provide information about the uncertainty of the learnt models. In this work we compare two different probabilistic neural networks (Bayesian and Evidential Neural Networks) to model the kinematics of a surgical robotic instrument and propose a control strategy based on Hierarchical Quadratic Programming (HQP) capable of exploiting the model uncertainty to improve the accuracy and safety of the controller. Simulation and real world experiments on different autonomous path tracking tasks show that the model uncertainty highly affects the control performances and prove the effectiveness of the proposed controller in improving task execution. Note to Practitioners—The push towards reducing invasiveness and patient’s traumas in surgery has lead to the requirement of miniaturized and highly articulated robots. This however comes at the cost of having systems that are hard to model and control, which is one of the major limitations for autonomy in surgical robotics. Machine learning has become very effective in modelling complex systems and probabilistic approaches additionally allow estimating the confidence of the learnt model. In robotics field where high precision is required to perform an autonomous task, like in minimally invasive surgery, the robot model needs to be very accurate and controllers need to guarantee safety in performing the desired task, while satisfying additional motion constraints imposed by the application scenario. This work proposes the use of probabilistic neural networks to model the complexity of a surgical robotic instrument and a control strategy capable of ensuring safety by maximizing model’s confidence and guaranteeing satisfaction of imposed motion constraints. In this work a macro-micro manipulator setup is employed, consisting of an articulated surgical robotic instrument connected to a serial-link manipulator. The proposed modelling and control approaches can be used in any other field where controllers need to highly rely on the robot model due to limitations in using external sensors and where leveraging information about model’s confidence can be beneficial. Currently, the work focuses only on pure kinematic modelling and control, thus neglecting any possible interaction with the environment. Future work will focus on addressing this limitation in order to ensure proper force control and effective autonomy.",
             "type": "article",
             "year": 2022,
             "citation_count": {
-              "openalex": 20
+              "openalex": 23
             },
             "sources": [
               "openalex"
@@ -2288,7 +2317,7 @@
         },
         "snapshot": {
           "verified": true,
-          "confidence": 0.98,
+          "confidence": 1.0,
           "match_quality": "high",
           "databases_confirmed": [
             "openalex",
@@ -2314,16 +2343,16 @@
                 "given": "Hermes Fabian Vargas"
               },
               {
-                "family": "Vivas",
-                "given": "Andrés"
+                "family": "Albán",
+                "given": "Óscar Andrés Vivas"
               },
               {
                 "family": "Bastidas",
                 "given": "S. Campaña"
               },
               {
-                "family": "Gómez",
-                "given": "Harold F."
+                "family": "Gomez",
+                "given": "Harold"
               },
               {
                 "family": "Correa",
@@ -2339,12 +2368,12 @@
             "volume": "101",
             "issue": null,
             "pages": "107181-107181",
-            "abstract": "The automation of suturing is essential in robotic surgery to enhance precision and safety. This study addresses two challenges: analysis of needle-tissue interaction forces using a FEM model and real-time detection of puncture wounds using U-Net2D, SegNet, and DeepLabV3＋. DeepLabV3＋ demonstrated higher accuracy in wound detection, surpassing previous results. The system, with real-time processing and validated on a UR3 robot with an EndoWrist clamp, successfully executed an autonomous suture guided by wound detection. • Integration of FEM and CNN for precise autonomous robotic suturing. • DeepLabV3＋ outperforms previous models in real-time wound detection. • System tested with UR3 robot performs autonomous vision-guided suturing. • Significant advances towards full automation of surgical suturing. • Detailed analysis of needle-tissue forces enhances safety in robotic surgery.",
+            "abstract": "The automation of suturing is essential in robotic surgery to enhance precision and safety. This study addresses two challenges: analysis of needle-tissue interaction forces using a FEM model and real-time detection of puncture wounds using U-Net2D, SegNet, and DeepLabV3＋. DeepLabV3＋ demonstrated higher accuracy in wound detection, surpassing previous results. The system, with real-time processing and validated on a UR3 robot with an EndoWrist clamp, successfully executed an autonomous suture guided by wound detection.",
             "type": "article",
             "year": 2024,
             "citation_count": {
-              "openalex": 4,
-              "semantic_scholar": 5
+              "openalex": 11,
+              "semantic_scholar": 7
             },
             "sources": [
               "openalex",
@@ -2361,16 +2390,16 @@
                     "given": "Hermes Fabian Vargas"
                   },
                   {
-                    "family": "Vivas",
-                    "given": "Andrés"
+                    "family": "Albán",
+                    "given": "Óscar Andrés Vivas"
                   },
                   {
                     "family": "Bastidas",
                     "given": "S. Campaña"
                   },
                   {
-                    "family": "Gómez",
-                    "given": "Harold F."
+                    "family": "Gomez",
+                    "given": "Harold"
                   },
                   {
                     "family": "Correa",
@@ -2387,8 +2416,8 @@
                     "given": "Hermes F."
                   },
                   {
-                    "family": "Albán",
-                    "given": "Oscar Andrés Vivas"
+                    "family": "Vivas-Albán",
+                    "given": "Ó. A."
                   },
                   {
                     "family": "Bastidas",
@@ -2400,7 +2429,7 @@
                   },
                   {
                     "family": "Correa",
-                    "given": "Karin"
+                    "given": "K."
                   },
                   {
                     "family": "Muñoz",
@@ -2414,16 +2443,16 @@
                   "given": "Hermes Fabian Vargas"
                 },
                 {
-                  "family": "Vivas",
-                  "given": "Andrés"
+                  "family": "Albán",
+                  "given": "Óscar Andrés Vivas"
                 },
                 {
                   "family": "Bastidas",
                   "given": "S. Campaña"
                 },
                 {
-                  "family": "Gómez",
-                  "given": "Harold F."
+                  "family": "Gomez",
+                  "given": "Harold"
                 },
                 {
                   "family": "Correa",
@@ -2435,6 +2464,18 @@
                 }
               ],
               "rule": "highest_authority_db"
+            },
+            {
+              "field": "citation_count",
+              "values": {
+                "openalex": 11,
+                "semantic_scholar": 7
+              },
+              "resolved_to": {
+                "openalex": 11,
+                "semantic_scholar": 7
+              },
+              "rule": "report_both_diff_gt_20pct"
             }
           ],
           "requires_review": false,
@@ -2444,8 +2485,8 @@
             "first_author_match": 1.0,
             "year_match": 1.0,
             "journal_match": 1.0,
-            "other_authors_match": 0.8,
-            "weighted_score": 0.98,
+            "other_authors_match": 1.0,
+            "weighted_score": 1.0,
             "weights_applied": {
               "title": 0.4,
               "first_author": 0.2,
@@ -2531,8 +2572,8 @@
             "type": "proceedings-article",
             "year": 2025,
             "citation_count": {
-              "openalex": 0,
-              "semantic_scholar": 0
+              "openalex": 2,
+              "semantic_scholar": 2
             },
             "sources": [
               "crossref",
@@ -2560,10 +2601,19 @@
               "rule": "highest_authority_db"
             },
             {
+              "field": "journal",
+              "values": {
+                "crossref": "AIAA AVIATION FORUM AND ASCEND 2025",
+                "openalex": "AIAA AVIATION Forum"
+              },
+              "resolved_to": "AIAA AVIATION FORUM AND ASCEND 2025",
+              "rule": "highest_authority_db"
+            },
+            {
               "field": "type",
               "values": {
                 "crossref": "proceedings-article",
-                "openalex": "article"
+                "openalex": "conference-paper"
               },
               "resolved_to": "proceedings-article",
               "rule": "highest_authority_db"
@@ -2678,8 +2728,8 @@
             "type": "proceedings-article",
             "year": 2024,
             "citation_count": {
-              "openalex": 2,
-              "semantic_scholar": 6
+              "openalex": 12,
+              "semantic_scholar": 10
             },
             "sources": [
               "crossref",
@@ -2692,6 +2742,7 @@
               "field": "journal",
               "values": {
                 "crossref": "2025 IEEE International Conference on Robotics and Automation (ICRA)",
+                "openalex": "Proceedings - IEEE International Conference on Robotics and Automation/Proceedings",
                 "semantic_scholar": "IEEE International Conference on Robotics and Automation"
               },
               "resolved_to": "2025 IEEE International Conference on Robotics and Automation (ICRA)",
@@ -2701,22 +2752,10 @@
               "field": "type",
               "values": {
                 "crossref": "proceedings-article",
-                "openalex": "article"
+                "openalex": "conference-paper"
               },
               "resolved_to": "proceedings-article",
               "rule": "highest_authority_db"
-            },
-            {
-              "field": "citation_count",
-              "values": {
-                "openalex": 2,
-                "semantic_scholar": 6
-              },
-              "resolved_to": {
-                "openalex": 2,
-                "semantic_scholar": 6
-              },
-              "rule": "report_both_diff_gt_20pct"
             }
           ],
           "requires_review": false,
@@ -2861,8 +2900,8 @@
             "type": "journal-article",
             "year": 2025,
             "citation_count": {
-              "openalex": 67,
-              "semantic_scholar": 95
+              "openalex": 246,
+              "semantic_scholar": 206
             },
             "sources": [
               "crossref",
@@ -2889,18 +2928,6 @@
               },
               "resolved_to": "journal-article",
               "rule": "highest_authority_db"
-            },
-            {
-              "field": "citation_count",
-              "values": {
-                "openalex": 67,
-                "semantic_scholar": 95
-              },
-              "resolved_to": {
-                "openalex": 67,
-                "semantic_scholar": 95
-              },
-              "rule": "report_both_diff_gt_20pct"
             }
           ],
           "requires_review": false,
@@ -3009,8 +3036,8 @@
             "type": "journal-article",
             "year": 2024,
             "citation_count": {
-              "openalex": 3,
-              "semantic_scholar": 2
+              "openalex": 7,
+              "semantic_scholar": 6
             },
             "sources": [
               "crossref",
@@ -3024,8 +3051,7 @@
               "field": "abstract",
               "values": {
                 "pubmed": "PURPOSE: In robotic-assisted minimally invasive surgery, surgeons often use intra-operative ultrasound to visualise endophytic structures and localise resection margins. This must be performed by a highly skilled surgeon. Automating this subtask may reduce the cognitive load for the surgeon and improve patient outcomes.\nMETHODS: We demonstrate vision-based shape sensing of the pneumatically attachable flexible (PAF) rail by using colour-dependent image segmentation. The shape-sensing framework is evaluated on known curves ranging from r = 30  to r = 110  mm, replicating curvatures in a human kidney. The shape sensing is then used to inform path planning of a collaborative robot arm paired with an intra-operative ultrasound probe. We execute 15 autonomous ultrasound scans of a tumour-embedded kidney phantom and retrieve viable ultrasound images, as well as seven freehand ultrasound scans for comparison.\nRESULTS: The vision-based sensor is shown to have comparable sensing accuracy with FBGS-based systems. We find the RMSE of the vision-based shape sensing of the PAF rail compared with ground truth to be 0.4975 ± 0.4169  mm. The ultrasound images acquired by the robot and by the human were evaluated by two independent clinicians. The median score across all criteria for both readers was '3-good' for human and '4-very good' for robot.\nCONCLUSION: We have proposed a framework for autonomous intra-operative US scanning using vision-based shape sensing to inform path planning. Ultrasound images were evaluated by clinicians for sharpness of image, clarity of structures visible, and contrast of solid and fluid areas. Clinicians evaluated that robot-acquired images were superior to human-acquired images in all metrics. Future work will translate the framework to a da Vinci surgical robot.",
-                "semantic_scholar": "In robotic-assisted minimally invasive surgery, surgeons often use intra-operative ultrasound to visualise endophytic structures and localise resection margins. This must be performed by a highly skilled surgeon. Automating this subtask may reduce the cognitive load for the surgeon and improve patient outcomes. We demonstrate vision-based shape sensing of the pneumatically attachable flexible (PAF) rail by using colour-dependent image segmentation. The shape-sensing framework is evaluated on known curves ranging from r=30\\documentclass[12pt]{minimal} \\usepackage{amsmath} \\usepackage{wasysym} \\usepackage{amsfonts} \\usepackage{amssymb} \\usepackage{amsbsy} \\usepackage{mathrsfs} \\usepackage{upgreek} \\setlength{\\oddsidemargin}{-69pt} \\begin{document}$$r = 30$$\\end{document} to r=110\\documentclass[12pt]{minimal} \\usepackage{amsmath} \\usepackage{wasysym} \\usepackage{amsfonts} \\usepackage{amssymb} \\usepackage{amsbsy} \\usepackage{mathrsfs} \\usepackage{upgreek} \\setlength{\\oddsidemargin}{-69pt} \\begin{document}$$r = 110$$\\end{document} mm, replicating curvatures in a human kidney. The shape sensing is then used to inform path planning of a collaborative robot arm paired with an intra-operative ultrasound probe. We execute 15 autonomous ultrasound scans of a tumour-embedded kidney phantom and retrieve viable ultrasound images, as well as seven freehand ultrasound scans for comparison. The vision-based sensor is shown to have comparable sensing accuracy with FBGS-based systems. We find the RMSE of the vision-based shape sensing of the PAF rail compared with ground truth to be 0.4975±0.4169\\documentclass[12pt]{minimal} \\usepackage{amsmath} \\usepackage{wasysym} \\usepackage{amsfonts} \\usepackage{amssymb} \\usepackage{amsbsy} \\usepackage{mathrsfs} \\usepackage{upgreek} \\setlength{\\oddsidemargin}{-69pt} \\begin{document}$$0.4975 \\pm 0.4169$$\\end{document} mm. The ultrasound images acquired by the robot and by the human were evaluated by two independent clinicians. The median score across all criteria for both readers was ‘3—good’ for human and ‘4—very good’ for robot. We have proposed a framework for autonomous intra-operative US scanning using vision-based shape sensing to inform path planning. Ultrasound images were evaluated by clinicians for sharpness of image, clarity of structures visible, and contrast of solid and fluid areas. Clinicians evaluated that robot-acquired images were superior to human-acquired images in all metrics. Future work will translate the framework to a da Vinci surgical robot.",
-                "openalex": "Abstract Purpose In robotic-assisted minimally invasive surgery, surgeons often use intra-operative ultrasound to visualise endophytic structures and localise resection margins. This must be performed by a highly skilled surgeon. Automating this subtask may reduce the cognitive load for the surgeon and improve patient outcomes. Methods We demonstrate vision-based shape sensing of the pneumatically attachable flexible (PAF) rail by using colour-dependent image segmentation. The shape-sensing framework is evaluated on known curves ranging from $$r = 30$$ <mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\"> <mml:mrow> <mml:mi>r</mml:mi> <mml:mo>=</mml:mo> <mml:mn>30</mml:mn> </mml:mrow> </mml:math> to $$r = 110$$ <mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\"> <mml:mrow> <mml:mi>r</mml:mi> <mml:mo>=</mml:mo> <mml:mn>110</mml:mn> </mml:mrow> </mml:math> mm, replicating curvatures in a human kidney. The shape sensing is then used to inform path planning of a collaborative robot arm paired with an intra-operative ultrasound probe. We execute 15 autonomous ultrasound scans of a tumour-embedded kidney phantom and retrieve viable ultrasound images, as well as seven freehand ultrasound scans for comparison. Results The vision-based sensor is shown to have comparable sensing accuracy with FBGS-based systems. We find the RMSE of the vision-based shape sensing of the PAF rail compared with ground truth to be $$0.4975 \\pm 0.4169$$ <mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\"> <mml:mrow> <mml:mn>0.4975</mml:mn> <mml:mo>±</mml:mo> <mml:mn>0.4169</mml:mn> </mml:mrow> </mml:math> mm. The ultrasound images acquired by the robot and by the human were evaluated by two independent clinicians. The median score across all criteria for both readers was ‘3—good’ for human and ‘4—very good’ for robot. Conclusion We have proposed a framework for autonomous intra-operative US scanning using vision-based shape sensing to inform path planning. Ultrasound images were evaluated by clinicians for sharpness of image, clarity of structures visible, and contrast of solid and fluid areas. Clinicians evaluated that robot-acquired images were superior to human-acquired images in all metrics. Future work will translate the framework to a da Vinci surgical robot."
+                "semantic_scholar": "In robotic-assisted minimally invasive surgery, surgeons often use intra-operative ultrasound to visualise endophytic structures and localise resection margins. This must be performed by a highly skilled surgeon. Automating this subtask may reduce the cognitive load for the surgeon and improve patient outcomes. We demonstrate vision-based shape sensing of the pneumatically attachable flexible (PAF) rail by using colour-dependent image segmentation. The shape-sensing framework is evaluated on known curves ranging from r=30\\documentclass[12pt]{minimal} \\usepackage{amsmath} \\usepackage{wasysym} \\usepackage{amsfonts} \\usepackage{amssymb} \\usepackage{amsbsy} \\usepackage{mathrsfs} \\usepackage{upgreek} \\setlength{\\oddsidemargin}{-69pt} \\begin{document}$$r = 30$$\\end{document} to r=110\\documentclass[12pt]{minimal} \\usepackage{amsmath} \\usepackage{wasysym} \\usepackage{amsfonts} \\usepackage{amssymb} \\usepackage{amsbsy} \\usepackage{mathrsfs} \\usepackage{upgreek} \\setlength{\\oddsidemargin}{-69pt} \\begin{document}$$r = 110$$\\end{document} mm, replicating curvatures in a human kidney. The shape sensing is then used to inform path planning of a collaborative robot arm paired with an intra-operative ultrasound probe. We execute 15 autonomous ultrasound scans of a tumour-embedded kidney phantom and retrieve viable ultrasound images, as well as seven freehand ultrasound scans for comparison. The vision-based sensor is shown to have comparable sensing accuracy with FBGS-based systems. We find the RMSE of the vision-based shape sensing of the PAF rail compared with ground truth to be 0.4975±0.4169\\documentclass[12pt]{minimal} \\usepackage{amsmath} \\usepackage{wasysym} \\usepackage{amsfonts} \\usepackage{amssymb} \\usepackage{amsbsy} \\usepackage{mathrsfs} \\usepackage{upgreek} \\setlength{\\oddsidemargin}{-69pt} \\begin{document}$$0.4975 \\pm 0.4169$$\\end{document} mm. The ultrasound images acquired by the robot and by the human were evaluated by two independent clinicians. The median score across all criteria for both readers was ‘3—good’ for human and ‘4—very good’ for robot. We have proposed a framework for autonomous intra-operative US scanning using vision-based shape sensing to inform path planning. Ultrasound images were evaluated by clinicians for sharpness of image, clarity of structures visible, and contrast of solid and fluid areas. Clinicians evaluated that robot-acquired images were superior to human-acquired images in all metrics. Future work will translate the framework to a da Vinci surgical robot."
               },
               "resolved_to": "PURPOSE: In robotic-assisted minimally invasive surgery, surgeons often use intra-operative ultrasound to visualise endophytic structures and localise resection margins. This must be performed by a highly skilled surgeon. Automating this subtask may reduce the cognitive load for the surgeon and improve patient outcomes.\nMETHODS: We demonstrate vision-based shape sensing of the pneumatically attachable flexible (PAF) rail by using colour-dependent image segmentation. The shape-sensing framework is evaluated on known curves ranging from r = 30  to r = 110  mm, replicating curvatures in a human kidney. The shape sensing is then used to inform path planning of a collaborative robot arm paired with an intra-operative ultrasound probe. We execute 15 autonomous ultrasound scans of a tumour-embedded kidney phantom and retrieve viable ultrasound images, as well as seven freehand ultrasound scans for comparison.\nRESULTS: The vision-based sensor is shown to have comparable sensing accuracy with FBGS-based systems. We find the RMSE of the vision-based shape sensing of the PAF rail compared with ground truth to be 0.4975 ± 0.4169  mm. The ultrasound images acquired by the robot and by the human were evaluated by two independent clinicians. The median score across all criteria for both readers was '3-good' for human and '4-very good' for robot.\nCONCLUSION: We have proposed a framework for autonomous intra-operative US scanning using vision-based shape sensing to inform path planning. Ultrasound images were evaluated by clinicians for sharpness of image, clarity of structures visible, and contrast of solid and fluid areas. Clinicians evaluated that robot-acquired images were superior to human-acquired images in all metrics. Future work will translate the framework to a da Vinci surgical robot.",
               "rule": "highest_authority_db"
@@ -3038,18 +3064,6 @@
               },
               "resolved_to": "journal-article",
               "rule": "highest_authority_db"
-            },
-            {
-              "field": "citation_count",
-              "values": {
-                "openalex": 3,
-                "semantic_scholar": 2
-              },
-              "resolved_to": {
-                "openalex": 3,
-                "semantic_scholar": 2
-              },
-              "rule": "report_both_diff_gt_20pct"
             }
           ],
           "requires_review": false,
@@ -3291,7 +3305,7 @@
             "type": "journal-article",
             "year": 2015,
             "citation_count": {
-              "openalex": 53
+              "openalex": 64
             },
             "sources": [
               "crossref",
@@ -3491,7 +3505,7 @@
                   },
                   {
                     "family": "Manurung",
-                    "given": "Auralius"
+                    "given": "Auralius Oberman"
                   },
                   {
                     "family": "Meruzzi",
@@ -3527,7 +3541,7 @@
                   },
                   {
                     "family": "Yantaç",
-                    "given": "Asιm Evren"
+                    "given": "Asim Evren"
                   }
                 ]
               },
@@ -3850,8 +3864,8 @@
             "type": "journal-article",
             "year": 2025,
             "citation_count": {
-              "openalex": 22,
-              "semantic_scholar": 39
+              "openalex": 119,
+              "semantic_scholar": 97
             },
             "sources": [
               "crossref",
@@ -3965,7 +3979,7 @@
                   },
                   {
                     "family": "Kwok",
-                    "given": "Desmond"
+                    "given": "Derek Hang Chun"
                   },
                   {
                     "family": "Zhang",
@@ -4037,7 +4051,7 @@
                   },
                   {
                     "family": "Au",
-                    "given": "Kwok Wai Samuel"
+                    "given": "S.K."
                   },
                   {
                     "family": "Dou",
@@ -4145,18 +4159,6 @@
               },
               "resolved_to": "journal-article",
               "rule": "highest_authority_db"
-            },
-            {
-              "field": "citation_count",
-              "values": {
-                "openalex": 22,
-                "semantic_scholar": 39
-              },
-              "resolved_to": {
-                "openalex": 22,
-                "semantic_scholar": 39
-              },
-              "rule": "report_both_diff_gt_20pct"
             }
           ],
           "requires_review": false,
@@ -4296,8 +4298,8 @@
             "type": "proceedings-article",
             "year": 2014,
             "citation_count": {
-              "openalex": 121,
-              "semantic_scholar": 135
+              "openalex": 144,
+              "semantic_scholar": 140
             },
             "sources": [
               "crossref",
@@ -4310,6 +4312,7 @@
               "field": "journal",
               "values": {
                 "crossref": "2014 IEEE International Conference on Robotics and Automation (ICRA)",
+                "openalex": "Proceedings - IEEE International Conference on Robotics and Automation/Proceedings",
                 "semantic_scholar": "IEEE International Conference on Robotics and Automation"
               },
               "resolved_to": "2014 IEEE International Conference on Robotics and Automation (ICRA)",
@@ -4319,7 +4322,7 @@
               "field": "type",
               "values": {
                 "crossref": "proceedings-article",
-                "openalex": "article"
+                "openalex": "conference-paper"
               },
               "resolved_to": "proceedings-article",
               "rule": "highest_authority_db"
@@ -4418,8 +4421,8 @@
             "type": "proceedings-article",
             "year": 2013,
             "citation_count": {
-              "openalex": 77,
-              "semantic_scholar": 81
+              "openalex": 89,
+              "semantic_scholar": 88
             },
             "sources": [
               "crossref",
@@ -4433,6 +4436,7 @@
               "field": "journal",
               "values": {
                 "crossref": "2013 IEEE International Conference on Robotics and Automation",
+                "openalex": "Proceedings - IEEE International Conference on Robotics and Automation/Proceedings",
                 "pubmed": "IEEE International Conference on Robotics and Automation : ICRA : [proceedings]. IEEE International Conference on Robotics and Automation",
                 "semantic_scholar": "IEEE International Conference on Robotics and Automation"
               },
@@ -4443,7 +4447,7 @@
               "field": "type",
               "values": {
                 "crossref": "proceedings-article",
-                "openalex": "article",
+                "openalex": "conference-paper",
                 "pubmed": "journal-article"
               },
               "resolved_to": "proceedings-article",
@@ -4557,8 +4561,8 @@
             "type": "journal-article",
             "year": 2025,
             "citation_count": {
-              "openalex": 2,
-              "semantic_scholar": 2
+              "openalex": 4,
+              "semantic_scholar": 6
             },
             "sources": [
               "crossref",
@@ -4585,6 +4589,18 @@
               },
               "resolved_to": "journal-article",
               "rule": "highest_authority_db"
+            },
+            {
+              "field": "citation_count",
+              "values": {
+                "openalex": 4,
+                "semantic_scholar": 6
+              },
+              "resolved_to": {
+                "openalex": 4,
+                "semantic_scholar": 6
+              },
+              "rule": "report_both_diff_gt_20pct"
             }
           ],
           "requires_review": false,
@@ -4730,8 +4746,8 @@
             "type": "journal-article",
             "year": 1998,
             "citation_count": {
-              "openalex": 2928,
-              "semantic_scholar": 1877
+              "openalex": 3599,
+              "semantic_scholar": 2018
             },
             "sources": [
               "crossref",
@@ -4808,58 +4824,58 @@
                     "given": "JA"
                   }
                 ],
-                "semantic_scholar": [
+                "openalex": [
                   {
                     "family": "Wakefield",
-                    "given": "Denis"
+                    "given": "Andrew J."
                   },
                   {
                     "family": "Murch",
-                    "given": "S."
+                    "given": "Simon H"
                   },
                   {
                     "family": "Anthony",
-                    "given": "A."
+                    "given": "Andrew"
                   },
                   {
                     "family": "Linnell",
-                    "given": "J."
+                    "given": "John C."
                   },
                   {
                     "family": "Casson",
-                    "given": "D."
+                    "given": "David H."
                   },
                   {
                     "family": "Malik",
-                    "given": "M."
+                    "given": "Mohammad"
                   },
                   {
-                    "family": "FRCPsych",
-                    "given": "B."
+                    "family": "Berelowitz",
+                    "given": "Mark"
                   },
                   {
-                    "family": "MRCPath",
-                    "given": "AP Dhillon"
+                    "family": "Dhillon",
+                    "given": "Amar Paul"
                   },
                   {
                     "family": "Thomson",
-                    "given": "M."
+                    "given": "MA"
                   },
                   {
                     "family": "Harvey",
-                    "given": "P."
+                    "given": "P"
                   },
                   {
-                    "family": "Frcr",
-                    "given": "A. V."
+                    "family": "Valentine",
+                    "given": "Alan R."
                   },
                   {
-                    "family": "MRCPath",
-                    "given": "SE Davies"
+                    "family": "Davies",
+                    "given": "Susan E."
                   },
                   {
-                    "family": "Walker-smith",
-                    "given": "J."
+                    "family": "Walker‐Smith",
+                    "given": "JA"
                   }
                 ]
               },
@@ -4940,12 +4956,12 @@
             {
               "field": "citation_count",
               "values": {
-                "openalex": 2928,
-                "semantic_scholar": 1877
+                "openalex": 3599,
+                "semantic_scholar": 2018
               },
               "resolved_to": {
-                "openalex": 2928,
-                "semantic_scholar": 1877
+                "openalex": 3599,
+                "semantic_scholar": 2018
               },
               "rule": "report_both_diff_gt_20pct"
             }
@@ -5045,15 +5061,15 @@
             ],
             "journal": "The Lancet",
             "journal_iso_abbrev": "Lancet",
-            "volume": "395",
-            "issue": "10240",
-            "pages": "1820-1820",
+            "volume": null,
+            "issue": null,
+            "pages": null,
             "abstract": "BACKGROUND: Hydroxychloroquine or chloroquine, often in combination with a second-generation macrolide, are being widely used for treatment of COVID-19, despite no conclusive evidence of their benefit. Although generally safe when used for approved indications such as autoimmune disease or malaria, the safety and benefit of these treatment regimens are poorly evaluated in COVID-19.\nMETHODS: We did a multinational registry analysis of the use of hydroxychloroquine or chloroquine with or without a macrolide for treatment of COVID-19. The registry comprised data from 671 hospitals in six continents. We included patients hospitalised between Dec 20, 2019, and April 14, 2020, with a positive laboratory finding for SARS-CoV-2. Patients who received one of the treatments of interest within 48 h of diagnosis were included in one of four treatment groups (chloroquine alone, chloroquine with a macrolide, hydroxychloroquine alone, or hydroxychloroquine with a macrolide), and patients who received none of these treatments formed the control group. Patients for whom one of the treatments of interest was initiated more than 48 h after diagnosis or while they were on mechanical ventilation, as well as patients who received remdesivir, were excluded. The main outcomes of interest were in-hospital mortality and the occurrence of de-novo ventricular arrhythmias (non-sustained or sustained ventricular tachycardia or ventricular fibrillation).\nFINDINGS: 96 032 patients (mean age 53·8 years, 46·3% women) with COVID-19 were hospitalised during the study period and met the inclusion criteria. Of these, 14 888 patients were in the treatment groups (1868 received chloroquine, 3783 received chloroquine with a macrolide, 3016 received hydroxychloroquine, and 6221 received hydroxychloroquine with a macrolide) and 81 144 patients were in the control group. 10 698 (11·1%) patients died in hospital. After controlling for multiple confounding factors (age, sex, race or ethnicity, body-mass index, underlying cardiovascular disease and its risk factors, diabetes, underlying lung disease, smoking, immunosuppressed condition, and baseline disease severity), when compared with mortality in the control group (9·3%), hydroxychloroquine (18·0%; hazard ratio 1·335, 95% CI 1·223-1·457), hydroxychloroquine with a macrolide (23·8%; 1·447, 1·368-1·531), chloroquine (16·4%; 1·365, 1·218-1·531), and chloroquine with a macrolide (22·2%; 1·368, 1·273-1·469) were each independently associated with an increased risk of in-hospital mortality. Compared with the control group (0·3%), hydroxychloroquine (6·1%; 2·369, 1·935-2·900), hydroxychloroquine with a macrolide (8·1%; 5·106, 4·106-5·983), chloroquine (4·3%; 3·561, 2·760-4·596), and chloroquine with a macrolide (6·5%; 4·011, 3·344-4·812) were independently associated with an increased risk of de-novo ventricular arrhythmia during hospitalisation.\nINTERPRETATION: We were unable to confirm a benefit of hydroxychloroquine or chloroquine, when used alone or with a macrolide, on in-hospital outcomes for COVID-19. Each of these drug regimens was associated with decreased in-hospital survival and an increased frequency of ventricular arrhythmias when used for treatment of COVID-19.\nFUNDING: William Harvey Distinguished Chair in Advanced Cardiovascular Medicine at Brigham and Women's Hospital.",
             "type": "journal-article",
             "year": 2020,
             "citation_count": {
-              "openalex": 1251,
-              "semantic_scholar": 731
+              "openalex": 1038,
+              "semantic_scholar": 743
             },
             "sources": [
               "crossref",
@@ -5093,12 +5109,12 @@
             {
               "field": "citation_count",
               "values": {
-                "openalex": 1251,
-                "semantic_scholar": 731
+                "openalex": 1038,
+                "semantic_scholar": 743
               },
               "resolved_to": {
-                "openalex": 1251,
-                "semantic_scholar": 731
+                "openalex": 1038,
+                "semantic_scholar": 743
               },
               "rule": "report_both_diff_gt_20pct"
             }
@@ -5162,8 +5178,7 @@
           "databases_confirmed": [
             "crossref",
             "openalex",
-            "pubmed",
-            "semantic_scholar"
+            "pubmed"
           ],
           "databases_queried": [
             "crossref",
@@ -5171,13 +5186,15 @@
             "pubmed",
             "semantic_scholar"
           ],
-          "databases_failed": [],
+          "databases_failed": [
+            "semantic_scholar"
+          ],
           "canonical": {
             "doi": "10.1371/journal.pone.0171706",
             "pmid": "28199349",
             "arxiv_id": null,
             "openalex_id": "W2588671396",
-            "paper_id": "74ec7be8a5f37f8a020b325ca1979cbc951025fa",
+            "paper_id": null,
             "title": "Palpation force modulation strategies to identify hard regions in soft tissue organs",
             "authors": [
               {
@@ -5210,14 +5227,12 @@
             "type": "journal-article",
             "year": 2017,
             "citation_count": {
-              "openalex": 64,
-              "semantic_scholar": 58
+              "openalex": 72
             },
             "sources": [
               "crossref",
               "openalex",
-              "pubmed",
-              "semantic_scholar"
+              "pubmed"
             ]
           },
           "discrepancies": [
@@ -5232,12 +5247,24 @@
             }
           ],
           "requires_review": false,
-          "warnings": [],
+          "warnings": [
+            {
+              "source": "semantic_scholar",
+              "level": "error",
+              "message": "semantic_scholar request failed: HTTPStatusError: Client error '429 ' for url 'https://api.semanticscholar.org/graph/v1/paper/DOI:10.1371/journal.pone.0171706?fields=paperId%2CcorpusId%2CexternalIds%2Ctitle%2Cauthors%2Cyear%2Cvenue%2CpublicationVenue%2Cjournal%2Cabstract%2CcitationCount%2CpublicationTypes'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+            }
+          ],
           "score_breakdown": {
             "layer": "identifier",
             "matched_identifier": "doi"
           }
-        }
+        },
+        "no_baseline": [
+          "canonical.paper_id",
+          "canonical.sources",
+          "databases_confirmed",
+          "databases_failed"
+        ]
       }
     },
     {
@@ -5288,6 +5315,7 @@
           "match_quality": "high",
           "databases_confirmed": [
             "arxiv",
+            "openalex",
             "semantic_scholar"
           ],
           "databases_queried": [
@@ -5299,12 +5327,12 @@
           ],
           "databases_failed": [],
           "canonical": {
-            "doi": null,
+            "doi": "10.48550/arxiv.1706.03762",
             "pmid": null,
             "arxiv_id": "1706.03762",
-            "openalex_id": null,
+            "openalex_id": "W2626778328",
             "paper_id": "204e3073870fae3d05bcbc2f6a8e263d9b72e776",
-            "title": "Attention is All you Need",
+            "title": "Attention Is All You Need",
             "authors": [
               {
                 "family": "Vaswani",
@@ -5316,7 +5344,7 @@
               },
               {
                 "family": "Parmar",
-                "given": "Niki"
+                "given": "Niki Jitendra"
               },
               {
                 "family": "Uszkoreit",
@@ -5332,30 +5360,45 @@
               },
               {
                 "family": "Kaiser",
-                "given": "Lukasz"
+                "given": "Łukasz"
               },
               {
                 "family": "Polosukhin",
-                "given": "I."
+                "given": "Illia"
               }
             ],
-            "journal": "Neural Information Processing Systems",
+            "journal": "neural information processing systems",
             "journal_iso_abbrev": null,
-            "volume": null,
+            "volume": "30",
             "issue": null,
-            "pages": null,
+            "pages": "5998-6008",
             "abstract": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data.",
-            "type": null,
+            "type": "conference-paper",
             "year": 2017,
             "citation_count": {
-              "semantic_scholar": 177803
+              "openalex": 132594,
+              "semantic_scholar": 209304
             },
             "sources": [
               "arxiv",
+              "openalex",
               "semantic_scholar"
             ]
           },
-          "discrepancies": [],
+          "discrepancies": [
+            {
+              "field": "citation_count",
+              "values": {
+                "openalex": 132594,
+                "semantic_scholar": 209304
+              },
+              "resolved_to": {
+                "openalex": 132594,
+                "semantic_scholar": 209304
+              },
+              "rule": "report_both_diff_gt_20pct"
+            }
+          ],
           "requires_review": false,
           "warnings": [],
           "score_breakdown": {
@@ -5455,8 +5498,8 @@
             "type": "proceedings-article",
             "year": 2015,
             "citation_count": {
-              "openalex": 4692,
-              "semantic_scholar": 228844
+              "openalex": 18349,
+              "semantic_scholar": 252183
             },
             "sources": [
               "arxiv",
@@ -5479,7 +5522,7 @@
               "field": "journal",
               "values": {
                 "crossref": "2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)",
-                "openalex": "arXiv (Cornell University)",
+                "openalex": "arXiv",
                 "semantic_scholar": "Computer Vision and Pattern Recognition"
               },
               "resolved_to": "2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)",
@@ -5489,7 +5532,7 @@
               "field": "abstract",
               "values": {
                 "semantic_scholar": "Deeper neural networks are more difficult to train. We present a residual learning framework to ease the training of networks that are substantially deeper than those used previously. We explicitly reformulate the layers as learning residual functions with reference to the layer inputs, instead of learning unreferenced functions. We provide comprehensive empirical evidence showing that these residual networks are easier to optimize, and can gain accuracy from considerably increased depth. On the ImageNet dataset we evaluate residual nets with a depth of up to 152 layers - 8× deeper than VGG nets [40] but still having lower complexity. An ensemble of these residual nets achieves 3.57% error on the ImageNet test set. This result won the 1st place on the ILSVRC 2015 classification task. We also present analysis on CIFAR-10 with 100 and 1000 layers. The depth of representations is of central importance for many visual recognition tasks. Solely due to our extremely deep representations, we obtain a 28% relative improvement on the COCO object detection dataset. Deep residual nets are foundations of our submissions to ILSVRC & COCO 2015 competitions1, where we also won the 1st places on the tasks of ImageNet detection, ImageNet localization, COCO detection, and COCO segmentation.",
-                "openalex": "Deeper neural networks are more difficult to train. We present a residual learning framework to ease the training of networks that are substantially deeper than those used previously. We explicitly reformulate the layers as learning residual functions with reference to the layer inputs, instead of learning unreferenced functions. We provide comprehensive empirical evidence showing that these residual networks are easier to optimize, and can gain accuracy from considerably increased depth. On the ImageNet dataset we evaluate residual nets with a depth of up to 152 layers---8x deeper than VGG nets but still having lower complexity. An ensemble of these residual nets achieves 3.57% error on the ImageNet test set. This result won the 1st place on the ILSVRC 2015 classification task. We also present analysis on CIFAR-10 with 100 and 1000 layers. The depth of representations is of central importance for many visual recognition tasks. Solely due to our extremely deep representations, we obtain a 28% relative improvement on the COCO object detection dataset. Deep residual nets are foundations of our submissions to ILSVRC &amp; COCO 2015 competitions, where we also won the 1st places on the tasks of ImageNet detection, ImageNet localization, COCO detection, and COCO segmentation."
+                "openalex": "Deeper neural networks are more difficult to train. We present a residual learning framework to ease the training of networks that are substantially deeper than those used previously. We explicitly reformulate the layers as learning residual functions with reference to the layer inputs, instead of learning unreferenced functions. We provide comprehensive empirical evidence showing that these residual networks are easier to optimize, and can gain accuracy from considerably increased depth. On the ImageNet dataset we evaluate residual nets with a depth of up to 152 layers---8x deeper than VGG nets but still having lower complexity. An ensemble of these residual nets achieves 3.57% error on the ImageNet test set. This result won the 1st place on the ILSVRC 2015 classification task. We also present analysis on CIFAR-10 with 100 and 1000 layers. The depth of representations is of central importance for many visual recognition tasks. Solely due to our extremely deep representations, we obtain a 28% relative improvement on the COCO object detection dataset. Deep residual nets are foundations of our submissions to ILSVRC & COCO 2015 competitions, where we also won the 1st places on the tasks of ImageNet detection, ImageNet localization, COCO detection, and COCO segmentation."
               },
               "resolved_to": "Deeper neural networks are more difficult to train. We present a residual learning framework to ease the training of networks that are substantially deeper than those used previously. We explicitly reformulate the layers as learning residual functions with reference to the layer inputs, instead of learning unreferenced functions. We provide comprehensive empirical evidence showing that these residual networks are easier to optimize, and can gain accuracy from considerably increased depth. On the ImageNet dataset we evaluate residual nets with a depth of up to 152 layers - 8× deeper than VGG nets [40] but still having lower complexity. An ensemble of these residual nets achieves 3.57% error on the ImageNet test set. This result won the 1st place on the ILSVRC 2015 classification task. We also present analysis on CIFAR-10 with 100 and 1000 layers. The depth of representations is of central importance for many visual recognition tasks. Solely due to our extremely deep representations, we obtain a 28% relative improvement on the COCO object detection dataset. Deep residual nets are foundations of our submissions to ILSVRC & COCO 2015 competitions1, where we also won the 1st places on the tasks of ImageNet detection, ImageNet localization, COCO detection, and COCO segmentation.",
               "rule": "highest_authority_db"
@@ -5506,12 +5549,12 @@
             {
               "field": "citation_count",
               "values": {
-                "openalex": 4692,
-                "semantic_scholar": 228844
+                "openalex": 18349,
+                "semantic_scholar": 252183
               },
               "resolved_to": {
-                "openalex": 4692,
-                "semantic_scholar": 228844
+                "openalex": 18349,
+                "semantic_scholar": 252183
               },
               "rule": "report_both_diff_gt_20pct"
             }
@@ -5519,20 +5562,8 @@
           "requires_review": false,
           "warnings": [],
           "score_breakdown": {
-            "title_sim": 1.0,
-            "first_author_match": 1.0,
-            "year_match": 1.0,
-            "journal_match": 0.0,
-            "other_authors_match": 1.0,
-            "weighted_score": 1.0,
-            "weights_applied": {
-              "title": 0.4444444444444445,
-              "first_author": 0.22222222222222224,
-              "year": 0.22222222222222224,
-              "journal": 0.0,
-              "other_authors": 0.11111111111111112
-            },
-            "rejected_by": null
+            "layer": "identifier",
+            "matched_identifier": "arxiv_id"
           }
         }
       }
@@ -5615,7 +5646,7 @@
       "row_id": "row_030",
       "category": "adversarial",
       "source": "hand_curated",
-      "notes": "Both the original ('Surgical robotics comparative review') and fallback ('Comparison of robotic and laparoscopic colectomy outcomes') adversarial titles returned medium-confidence matches with substantial inter-DB discrepancies (9 in baseline; Crossref and PubMed resolved to different physical papers, both on-topic for the deliberately generic title). Category retained as 'adversarial' since original intent was to test rejection paths; row now exercises noisy-match-with-multiple-discrepancies regression coverage. requires_review=false (medium quality, not low).",
+      "notes": "Exercises the no-author title floor. The input has a title and a year but no author, so since v1.0.4 a candidate needs a title similarity of at least 0.90 (NO_AUTHOR_TITLE_FLOOR) or a subtitle-only difference. The two Crossref editions of 'AI in Surgical Robotics' that earlier versions matched score 0.7458, so the correct result is no match, rejected_by title_similarity_below_floor. First seen 2026-11-16, the first nightly run on v1.0.4. Until then the row covered Crossref re-ranking between those two editions. Category stays 'adversarial'. Snapshot tier only, not gating.",
       "input": {
         "title": "Surgical robotics comparative review",
         "year": 2022
@@ -5628,12 +5659,10 @@
           "allowed_soft_failures": []
         },
         "snapshot": {
-          "verified": true,
-          "confidence": 0.7092,
-          "match_quality": "medium",
-          "databases_confirmed": [
-            "crossref"
-          ],
+          "verified": false,
+          "confidence": 0.0,
+          "match_quality": "none",
+          "databases_confirmed": [],
           "databases_queried": [
             "crossref",
             "openalex",
@@ -5642,53 +5671,34 @@
           ],
           "databases_failed": [],
           "canonical": {
-            "doi": "10.1007/978-3-030-58080-3_323-1",
+            "doi": null,
             "pmid": null,
             "arxiv_id": null,
             "openalex_id": null,
             "paper_id": null,
-            "title": "AI in Surgical Robotics",
-            "authors": [
-              {
-                "family": "Tukra",
-                "given": "Samyakh"
-              },
-              {
-                "family": "Lidströmer",
-                "given": "Niklas"
-              },
-              {
-                "family": "Ashrafian",
-                "given": "Hutan"
-              },
-              {
-                "family": "Giannarou",
-                "given": "Stamatia"
-              }
-            ],
-            "journal": "Artificial Intelligence in Medicine",
+            "title": "Surgical robotics comparative review",
+            "authors": null,
+            "year": 2022,
+            "journal": null,
             "journal_iso_abbrev": null,
             "volume": null,
             "issue": null,
-            "pages": "1-20",
+            "pages": null,
             "abstract": null,
-            "type": "book-chapter",
-            "year": 2021,
             "citation_count": null,
-            "sources": [
-              "crossref"
-            ]
+            "type": null,
+            "sources": []
           },
           "discrepancies": [],
-          "requires_review": true,
+          "requires_review": false,
           "warnings": [],
           "score_breakdown": {
-            "title_sim": 0.7458,
+            "title_sim": 0.5255,
             "first_author_match": 0.0,
             "year_match": 0.7,
             "journal_match": 0.0,
             "other_authors_match": 0.0,
-            "weighted_score": 0.7092,
+            "weighted_score": 0.6651,
             "weights_applied": {
               "title": 0.2,
               "first_author": 0.0,
@@ -5696,7 +5706,7 @@
               "journal": 0.0,
               "other_authors": 0.0
             },
-            "rejected_by": null
+            "rejected_by": "title_similarity_below_floor"
           }
         }
       }
