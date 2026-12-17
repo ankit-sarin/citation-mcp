@@ -258,6 +258,19 @@ def _validate(fixture: dict[str, Any]) -> None:
             f"must stay non-gating snapshot)",
         )
 
+    # Rule 15 (CM-111B): expected.no_baseline lists snapshot fields that are not
+    # compared because a database failed on the baseline night. It is allowed only
+    # on a row whose snapshot records such a failure, so it cannot be used to mute
+    # a field that has a good baseline.
+    for r in rows:
+        marks = r["expected"].get("no_baseline")
+        if marks is None:
+            continue
+        if not isinstance(marks, list) or not marks or not all(isinstance(m, str) and m for m in marks):
+            _fail(15, f"{r['row_id']}: no_baseline must be a non-empty list of field paths")
+        if not r["expected"]["snapshot"].get("databases_failed"):
+            _fail(15, f"{r['row_id']}: no_baseline set, but no database failed in its snapshot")
+
 
 def load_regression_30() -> dict[str, Any]:
     """Load and validate tests/fixtures/regression_30.json.

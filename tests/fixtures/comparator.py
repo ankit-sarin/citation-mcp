@@ -136,6 +136,61 @@ def _categorise(diffs: list) -> tuple[str, dict]:
 
 
 # ---------------------------------------------------------------------------
+# Unexpected tally (CM-111B). classify_snapshot keeps reporting the raw diff;
+# these helpers decide which of those diffs count.
+# ---------------------------------------------------------------------------
+
+# Upstream values that move almost every night. Shown as informational, never
+# counted as unexpected.
+INFORMATIONAL_FIELDS: tuple[str, ...] = ("canonical.citation_count", "discrepancies")
+
+# Which databases answered, as opposed to what the record or decision is. Counted
+# as unexpected, but not named as a decision or identity change.
+PROVENANCE_FIELDS: tuple[str, ...] = (
+    "databases_confirmed",
+    "databases_queried",
+    "databases_failed",
+    "canonical.sources",
+)
+
+
+def path_in_fields(path: str, fields) -> bool:
+    """True when a diff path is one of ``fields`` or lies inside one."""
+    return any(path == f or path.startswith((f + ".", f + "[")) for f in fields)
+
+
+def split_snapshot_diffs(diffs: list, no_baseline=()) -> tuple[list, list]:
+    """Split raw snapshot diffs into (counted, informational).
+
+    Fields in ``no_baseline`` have no usable baseline value, because a database
+    failed on the baseline night. Their diffs are dropped from both lists.
+    """
+    kept = [d for d in diffs if not path_in_fields(d[0], no_baseline)]
+    informational = [d for d in kept if path_in_fields(d[0], INFORMATIONAL_FIELDS)]
+    counted = [d for d in kept if not path_in_fields(d[0], INFORMATIONAL_FIELDS)]
+    return counted, informational
+
+
+def verdict_for(diffs: list) -> str:
+    """The snapshot verdict label for a list of diffs."""
+    return _categorise(diffs)[0]
+
+
+def decision_identity_fields(diffs: list) -> list[str]:
+    """Sorted short names of the decision and identity fields in ``diffs``.
+
+    ``canonical.authors[3].given`` becomes ``authors`` and any part of
+    ``score_breakdown`` becomes ``score_breakdown``.
+    """
+    names = set()
+    for path, _, _ in diffs:
+        if path_in_fields(path, PROVENANCE_FIELDS + INFORMATIONAL_FIELDS):
+            continue
+        names.add(re.split(r"[.\[]", path.removeprefix("canonical."), maxsplit=1)[0])
+    return sorted(names)
+
+
+# ---------------------------------------------------------------------------
 # Result dataclasses
 # ---------------------------------------------------------------------------
 

@@ -7,9 +7,21 @@ from dataclasses import asdict, dataclass, is_dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from tests.fixtures.comparator import _MISSING
+from tests.fixtures.comparator import (
+    _MISSING,
+    INFORMATIONAL_FIELDS,
+    decision_identity_fields,
+    path_in_fields,
+)
 
-from .comparator_runner import BulkComparisonResult, RowComparisonResult
+from .comparator_runner import (
+    COMPARED,
+    ROW_STATUSES,
+    UNKNOWN,
+    WARM_REFETCH,
+    BulkComparisonResult,
+    RowComparisonResult,
+)
 
 
 PASS = "PASS"
@@ -103,8 +115,35 @@ def _tolerant_fail_lines(row: RowComparisonResult) -> list[str]:
     return lines
 
 
+# The snapshot line goes into the morning digest, so it names at most this many rows.
+_LINE_MAX_ROWS = 6
+
+
+def snapshot_line(cmp: BulkComparisonResult) -> str:
+    """One line: rows whose decision or identity fields changed, then the counts.
+
+    Names compared rows, and warm re-fetches in which every database answered.
+    Degraded and not-tonight rows are only counted: a missing database changes
+    fields by itself, and an older entry says nothing about tonight.
+    """
+    changed: list[str] = []
+    for r in cmp.rows:
+        refetched = r.status == WARM_REFETCH and not r.actual.get("databases_failed")
+        if r.status != COMPARED and not refetched:
+            continue
+        fields = decision_identity_fields(r.tally_diffs)
+        if fields:
+            changed.append(f"{r.row_id} ({', '.join(fields)}{'; re-fetched' if refetched else ''})")
+    shown = changed[:_LINE_MAX_ROWS]
+    if len(changed) > len(shown):
+        shown.append(f"{len(changed) - len(shown)} more in the report")
+    head = f"changed from baseline: {', '.join(shown)}" if shown else "no decision or identity changes"
+    counts = ", ".join(f"{s} {len(cmp.rows_with_status(s))}" for s in reversed(ROW_STATUSES))
+    return f"{head}; unexpected {len(cmp.unexpected_rows)} | {counts}"
+
+
 def _snapshot_paths(row: RowComparisonResult, limit: int = 6) -> str:
-    paths = [p for p, _, _ in row.snapshot.diffs]
+    paths = [p for p, _, _ in row.tally_diffs]
     if len(paths) > limit:
         shown = paths[:limit] + [f"... (+{len(paths) - limit} more)"]
     else:
@@ -132,6 +171,8 @@ def build_report(inputs: ValidationRunInputs) -> str:
     tol_pass_count = sum(1 for r in cmp.rows if r.passed_tolerant)
     gate_pass = _gate_passed(inputs)
     verdicts = cmp.snapshot_verdict_counts
+    compared = BulkComparisonResult(rows=cmp.rows_with_status(COMPARED))
+    compared_verdicts = compared.snapshot_verdict_counts
 
     out: list[str] = []
     a = out.append
@@ -156,6 +197,7 @@ def build_report(inputs: ValidationRunInputs) -> str:
         f"({tol_pass_count}/{n} rows)"
     )
     a(f"**v1.0 gate:** {_ps(gate_pass)}")
+    a(f"**Snapshot:** {snapshot_line(cmp)}")
     a("")
     a(
         f"_Cold-cache latency: {inputs.cold_wall_clock_seconds:.2f}s "
@@ -179,23 +221,45 @@ def build_report(inputs: ValidationRunInputs) -> str:
     )
     a("")
 
+    a("## Row status")
+    a("")
+    a("| Status | Rows | Row ids |")
+    a("|--------|------|---------|")
+    for s in reversed(ROW_STATUSES):
+        ids = [r.row_id for r in cmp.rows_with_status(s)]
+        a(f"| {s} | {len(ids)} | {', '.join(ids) or '-'} |")
+    a("")
+    a(
+        "_Only compared rows can count as unexpected. Citation counts and the "
+        "discrepancy list never count._"
+    )
+    undated = sum(1 for r in cmp.rows if r.freshness == UNKNOWN)
+    if undated:
+        a("")
+        a(
+            f"_{undated} rows have unknown freshness: no cold payload was "
+            f"available, so an older cache entry cannot be told apart._"
+        )
+    a("")
+
     a("## Snapshot verdict distribution")
     a("")
-    a("| Verdict | Count |")
-    a("|---------|-------|")
+    a("| Verdict | Compared rows | All rows |")
+    a("|---------|---------------|----------|")
     for v in ("NONE", "AUTHOR_ONLY", "AUTHOR_AND_SCORING", "UNEXPECTED"):
-        a(f"| {v} | {verdicts.get(v, 0)} |")
+        a(f"| {v} | {compared_verdicts.get(v, 0)} | {verdicts.get(v, 0)} |")
     a("")
 
     a("## Per-row results")
     a("")
-    a("| row_id | category | hard | tolerant | snapshot verdict |")
-    a("|--------|----------|------|----------|------------------|")
+    a("| row_id | category | hard | tolerant | status | snapshot verdict |")
+    a("|--------|----------|------|----------|--------|------------------|")
     for r in cmp.rows:
         a(
             f"| {r.row_id} | {r.category} | "
             f"{CHECK if r.passed_hard else CROSS} | "
             f"{CHECK if r.passed_tolerant else CROSS} | "
+            f"{r.status} | "
             f"{r.snapshot_verdict} |"
         )
     a("")
@@ -251,18 +315,30 @@ def build_report(inputs: ValidationRunInputs) -> str:
         )
         items.append("\n".join(block))
 
-    # (d) Snapshot verdicts other than NONE (informational)
-    interesting_snapshots = [
-        r for r in cmp.rows if r.snapshot_verdict != "NONE"
-    ]
-    if interesting_snapshots:
-        block = ["### Snapshot verdicts requiring review"]
-        for r in interesting_snapshots:
-            block.append(
-                f"- {r.row_id}: {r.snapshot_verdict} "
-                f"— diffs at: {_snapshot_paths(r)}"
+    # (d) Snapshot differences, counted and not counted (informational)
+    refetched = [r for r in cmp.rows_with_status(WARM_REFETCH) if r.tally_diffs]
+    for title, rows in (
+        ("### Snapshot verdicts requiring review", cmp.unexpected_rows),
+        ("### Warm re-fetch rows that differ (compared, not counted)", refetched),
+    ):
+        if rows:
+            block = [title]
+            for r in rows:
+                block.append(
+                    f"- {r.row_id}: {r.snapshot_verdict} "
+                    f"— diffs at: {_snapshot_paths(r)}"
+                )
+            items.append("\n".join(block))
+    for name in INFORMATIONAL_FIELDS:
+        ids = [
+            r.row_id for r in cmp.rows
+            if any(path_in_fields(p, (name,)) for p, _, _ in r.informational_diffs)
+        ]
+        if ids:
+            items.append(
+                f"### {name} differs from baseline (informational, not counted)\n"
+                f"- {len(ids)} rows: {', '.join(ids)}"
             )
-        items.append("\n".join(block))
 
     # (d) Cache-hit anomaly on warm pass
     if inputs.warm_cache_hits != inputs.n_citations:
@@ -318,6 +394,10 @@ def _row_to_raw_dict(row: RowComparisonResult) -> dict:
         "category": row.category,
         "passed_hard": row.passed_hard,
         "passed_tolerant": row.passed_tolerant,
+        "status": row.status,
+        "freshness": row.freshness,
+        "unexpected": row.unexpected,
+        # Verdict on the counted diffs; snapshot.verdict below is the raw one.
         "snapshot_verdict": row.snapshot_verdict,
         "actual": row.actual,
         "hard": asdict(row.hard),
