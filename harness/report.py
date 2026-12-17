@@ -50,6 +50,10 @@ class ValidationRunInputs:
     comparison: BulkComparisonResult
     n_citations: int
 
+    # The cold pass's full response, saved next to the warm sidecar. None when
+    # the run had no separate cold pass.
+    cold_payload: dict | None = None
+
     # Retained for backward compatibility with callers that still pass it,
     # but no longer consulted by gate logic (Phase 1.E.2.F.3 recalibration:
     # latency is informational only, not a gate criterion).
@@ -435,6 +439,38 @@ def write_raw_responses(
     return path
 
 
+def cold_sidecar_path(raw_path: Path) -> Path:
+    """The cold payload's file for a report_*.raw.json sidecar.
+
+    The suffix is .cold.json, not .cold.raw.json, so that nothing globbing
+    report_*.raw.json takes it for a warm sidecar.
+    """
+    return raw_path.with_name(raw_path.name.removesuffix(".raw.json") + ".cold.json")
+
+
+def write_cold_payload(inputs: ValidationRunInputs, raw_path: Path) -> Path | None:
+    """Save the cold pass's per-row responses next to the warm sidecar."""
+    if inputs.cold_payload is None:
+        return None
+    results = inputs.cold_payload.get("results") or []
+    payload = {
+        "timestamp_utc_iso": inputs.timestamp_utc_iso,
+        "fixture_version": inputs.fixture_version,
+        "n_citations": inputs.n_citations,
+        "summary": inputs.cold_payload.get("summary"),
+        "rows": [
+            {"row_id": row.row_id, "actual": actual}
+            for row, actual in zip(inputs.comparison.rows, results)
+        ],
+    }
+    path = cold_sidecar_path(raw_path)
+    path.write_text(
+        json.dumps(payload, indent=2, default=_json_default, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    return path
+
+
 def write_report(
     inputs: ValidationRunInputs, output_dir: Path
 ) -> Path:
@@ -444,5 +480,6 @@ def write_report(
     name = f"report_{_timestamp_compact(inputs.timestamp_utc_iso)}.md"
     path = output_dir / name
     path.write_text(body, encoding="utf-8")
-    write_raw_responses(inputs, output_dir)
+    raw_path = write_raw_responses(inputs, output_dir)
+    write_cold_payload(inputs, raw_path)
     return path

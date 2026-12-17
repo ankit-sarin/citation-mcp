@@ -87,7 +87,9 @@ async def run_validation(
     chosen_payload = (
         warm_outcome.payload if warm_outcome is not None else cold_outcome.payload
     )
-    comparison = run_comparison(fixture_rows, chosen_payload)
+    # The cold payload only labels rows; the gate reads chosen_payload alone.
+    cold_payload = cold_outcome.payload if cold_outcome is not None else None
+    comparison = run_comparison(fixture_rows, chosen_payload, cold_payload=cold_payload)
 
     def _summary(outcome) -> tuple[float, int]:
         if outcome is None:
@@ -124,6 +126,8 @@ async def run_validation(
         ),
         comparison=comparison,
         n_citations=n_citations,
+        # With --cold-only the main sidecar already holds the cold payload.
+        cold_payload=cold_payload if warm_outcome is not None else None,
     )
 
     output_dir = Path(output_dir) if output_dir is not None else DEFAULT_REPORTS_DIR
