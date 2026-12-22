@@ -37,10 +37,13 @@ and arrive here as task specs.
     `from_type='arxiv'`)
 - **Pacing (v1.0.5).** One pacer per database per process, first in first out, no burst, retries included. Code defaults: Semantic Scholar 0.7 req/sec, Crossref list/query 2.5 and single record 8, PubMed 7 with key; OpenAlex unpaced; arXiv one request per 3 s. Limits are per key and pacing is per process: another process on the same keys adds its own full rate, and a directly built client uses the code defaults unless it is given its own pacers.
 - **Bulk budget.** `CITATION_MCP_BULK_BUDGET_SECONDS` (code default 210; deployed 100) sets one deadline per tool call. A database refused by it is listed in `databases_failed` as "<db> skipped: rate budget exhausted". Budget skips are not logged on the verify and bulk paths (`resolveIdentifier` logs them as a warning), and results carrying one are not cached.
-- SQLite cache (aiosqlite) with differential TTL: 14 days for confirmed matches,
-  24 hours for no-match outcomes, 14 days for identifier-resolution results
+- SQLite cache (aiosqlite) with differential TTL: 14 days for matches and resolved
+  identifiers with every database answering; 24 hours for a match with a failure, a
+  conflict, a miss, and an identifier not found. A miss with a failure, and any result
+  with a budget skip, is not cached. Key versions: verify 4, resolve 2 (`cache.py`).
 - Three-layer match-quality scoring:
-  - Layer 1 — identifier-decisive (DOI / PMID / arXiv / OpenAlex / Semantic Scholar)
+  - Layer 1 — identifier (DOI / PMID / arXiv). It finds the record; since v1.1.0 the title
+    rule and any second identifier decide whether it is the cited work (see "Phase CM-112B")
   - Layer 2 — weighted-field score (title 0.40, first-author 0.20, year 0.20,
     journal 0.10, other-authors 0.10), adaptive weight redistribution over
     supplied input fields, short-title weight adjustment, three sanity guards,
@@ -111,7 +114,7 @@ and arrive here as task specs.
 |---|---|---|---|
 | `CROSSREF_POLITE_EMAIL` | `axsarin@health.ucdavis.edu` | Polite-pool mailto for Crossref + NCBI User-Agent | Crossref runs at default rate |
 | `NCBI_API_KEY` | (none) | NCBI E-utilities key for PubMed | PubMed runs at 3 req/sec instead of 10 |
-| `OPENALEX_API_KEY` | (none) | OpenAlex API key | OpenAlex client disabled; warning logged |
+| `OPENALEX_API_KEY` | (none) | OpenAlex API key | OpenAlex not queried; listed in `databases_failed` on every result (v1.1.0), so misses are not cached |
 | `SEMANTIC_SCHOLAR_API_KEY` | (none) | Semantic Scholar Graph API key | Semantic Scholar runs unauthenticated, at Semantic Scholar's lower anonymous limit; the pacer stays at its configured rate |
 | `CACHE_DB_PATH` | `~/projects/citation-mcp/data/cache.db` | SQLite cache location | n/a |
 | `CITATION_MCP_LOG_LEVEL` | `INFO` | Python logging level | n/a |
@@ -147,14 +150,16 @@ on the DGX; logs via `journalctl -u citation-mcp -f`.
 uv run pytest -v
 ```
 
-Current count from a clean checkout: **595 passing + 4 skipped** (measured
-2026-12-17). Suites worth knowing by name:
+Current count from a clean checkout: **949 passing + 4 skipped** (measured
+2026-12-22, branch v1.1.0-dev). Suites worth knowing by name:
 - `tests/test_regression_30_fixture.py`: fixture validation.
 - `tests/auth/test_resource_audience.py` (58): AUD-FIX-1024 resource/audience, both
   config forms, includes the 10-17 `/mcp` 200 regression.
 - `tests/test_arxiv_id_authority.py` (7): `canonical.arxiv_id` authority/redundancy.
 - `tests/test_gate_opt1_correctness.py` (T1–T6) and
   `tests/test_gate_opt1_citation_count.py` (6): mocked correctness checks moved out of the live gate.
+- `tests/test_title_rule.py` (23) and `tests/test_v110_*.py` (331): v1.1.0. They run against
+  `tests/_world.py`, an offline world of fake transports that apply the filters the clients send.
 - `tests/harness/test_row_status.py` (19) and `tests/harness/test_cold_payload.py` (8):
   row status, unexpected tally, cold payload and replay (Phase CM-111B).
 
@@ -195,6 +200,7 @@ explicit deployment spec, not as part of a code change.
   metadata-search paths (and arXiv when its opt-in condition is met).
 - **Differential cache TTL.** Confirmed matches cache for 14 days; no-match
   outcomes cache for 24 hours so newly-indexed papers re-query promptly.
+  (Refined in v1.1.0: a miss with a failure is not cached.)
 - **`rejected_by` consolidated.** Now lives only in `score_breakdown.rejected_by`;
   the top-level duplicate has been removed.
 
@@ -562,6 +568,28 @@ path) is REFUTED.**
   replaces the earlier description of the row as edition re-ranking coverage.
 - None of this gates. The hard and tolerant tiers decide PASS or FAIL as before.
 
+## Phase CM-112B — v1.1.0: what "verified" means
+
+Principle: `verified: true` means one real work was identified, and no supplied title or
+identifier points to a different work. It does not mean every supplied field is correct.
+The rulings and measurements are in `docs/READOUT_CM112A.md` and `docs/READOUT_CM112B.md`.
+
+- **Rule P** (`title_rule.py`, pure): agree at similarity 0.90, by the subtitle allowance, or by
+  containment at 0.98 with at least three words; conflict below 0.70 with rescoring below 0.90;
+  review otherwise. The cut-offs were fixed on measured samples. Do not tune them to one case.
+- **`input_check.py`** (pure) compares the supplied fields with the record. It never changes `verified`.
+- **`server.py`**: `_decide` chooses between `_decide_by_identifier` and `_decide_by_title`.
+  `_look_up` asks for identifiers, `_search_titles` searches, `_retry_without_year` runs once.
+- **Follow-up searches** leave Semantic Scholar out (its request limit) and obey the pacers and the
+  call deadline.
+- **One work per result.** `_one_work`, `input_check.contradicts` and `title_numbers_differ` keep a
+  record with another DOI, PMID or title number out of the merge. A preprint DOI beside a publisher's
+  DOI is the one exception (the earliest-year rule needs both).
+- **A failure is never a miss.** `databases/_reply.py` rejects a reply of the wrong shape, and the
+  database goes into `databases_failed`.
+- **Rows 029 and 030** keep their decisions. Row 029's title is a real 2022 paper cited with 2017
+  and no author, so the second search reports it with status `year_conflict` and does not verify it.
+
 ## Phase 1.D.1 / 1.D.4 known limitations (1.D.2 backlog)
 
 - **Orphan DCR clients accumulate.** Each failed connector bring-up
@@ -610,7 +638,7 @@ path) is REFUTED.**
 
 ## Phase v0.3.5 known behaviors and deferred consolidations
 
-- **Year-guard precedence.** The year sanity guard fires only when BOTH
+- **Year-guard precedence.** (Since v1.1.0 a miss carrying a year is searched again without it.) The year sanity guard fires only when BOTH
   `input_year` and `cand_year` are populated. When the candidate lacks a
   year, the guard skips and downstream checks (first-author-mismatch,
   title-similarity) run instead. Observed at Phase 2.D row_029: predicted
@@ -626,7 +654,8 @@ path) is REFUTED.**
   `_empty_canonical_from_input`) or DB-side splitters (for matched paths).
   Downstream consumers should expect the dict shape on output.
 
-- **Cross-tool cache-warning asymmetry.** `verify_citation` and
+- **Cross-tool cache-warning asymmetry.** (Fixed in v1.1.0: `resolve_identifier` marks cache
+  hits the same way. The rest of this item describes earlier versions.) `verify_citation` and
   `bulk_verify_citations` append `{"source": "cache"}` to the warnings list
   on cache hits. `resolve_identifier` does not — its cached early-return
   passes the stored result through unchanged. To detect cache hits in

@@ -20,6 +20,44 @@ Tunnel / Access deployment lands in a downstream step.
 - `resolveIdentifier` — cross-converts DOI ↔ PMID ↔ arXiv ID ↔ OpenAlex Work
   ID ↔ Semantic Scholar paper ID
 
+## What "verified" means, and its limits
+
+`verified: true` means one real work was identified, and no supplied title or identifier points
+to a different work. It does not mean every supplied field is correct. Read `input_check`,
+which lists what differs, and look at every result with `requires_review: true`.
+
+- **A changed title can pass.** Titles are compared with a tolerance for subtitles, punctuation
+  and small differences between databases. In a test of 50 real titles altered by replacing a
+  word or two so that the meaning changed, 30 still agreed and 20 were sent to review.
+  `input_check.title_differences` showed the changed words in all 50.
+- **A short title contained in a longer one can pass** as the same title.
+- **The words of a short title found scattered in a longer one can pass** too, because the
+  comparison of a short with a long title does not look at word order.
+- **A comment or correction can pass** as the paper it names in its title, and the other way round.
+- **A translated title can be called a conflict** when no database holds the title in the
+  language supplied. Original-language titles that Crossref and PubMed keep in separate fields
+  are not read.
+- **Symbols written out** (alpha for α) can lower the similarity enough to need review, or to
+  miss a match when no identifier is supplied.
+- **A bare identifier is only looked up.** With no title supplied, nothing shows that it is the
+  identifier you meant.
+- **Authors, year and journal** that differ are listed in `input_check.differences`. By
+  themselves they do not make an identifier match unverified.
+- **Volume, issue and pages are not compared**, and neither are retraction status or record type.
+- **Follow-up searches** (after a conflict, an identifier nobody holds, or a wrong year) use
+  Crossref, PubMed and OpenAlex. Semantic Scholar is left out because of its request limit.
+  `input_check.title_search` names the databases searched, failed and skipped.
+- **A miss is only as good as the databases that answered.** `databases_failed` lists those that did not.
+
+| `input_check.status` | Meaning | `verified` |
+|---|---|---|
+| `agrees` | The title, or every supplied identifier, agrees with the record. | true |
+| `review` | The title resembles the record's title but does not clearly agree. | true with an identifier, false without |
+| `conflict` | The title or a second identifier belongs to another work. | false |
+| `identifier_not_found` | Every database that could look it up answered, and none holds it. | true if the title search found the work, else false |
+| `identifier_not_checked` | At least one lookup failed, so nothing is known about it. | true if the title search found the work and it carries no other identifier of that kind, else false |
+| `year_conflict` | Found only when the year was left out. | true if title and first author agree, else false |
+
 ## Tool usage notes
 
 ### Forcing a fresh fetch
@@ -77,7 +115,8 @@ uv run citation-mcp --transport http --port 8080
 ## Configuration
 
 Set whichever database keys you have; missing keys cause that backend to
-degrade gracefully (warning logged at startup, skipped for live queries).
+degrade gracefully. Without an OpenAlex key, OpenAlex is not queried: every result lists it in
+`databases_failed`, and because one database is then always missing, misses are not cached.
 
 ```bash
 export CROSSREF_POLITE_EMAIL=you@example.org
@@ -123,8 +162,8 @@ A client constructed directly (`CrossrefClient()`, `PubMedClient()`,
 `ArxivClient()` keeps its own 3 s spacing. A script that shares the server's keys must
 pass its own pacers (`citation_mcp.pacing.RatePacer`) set to its share of each limit.
 
-A result with any database failed, or with arXiv rate-limited, is cached for 24 hours
-rather than 14 days, so the gap is refilled soon. A result in which any database was
+A match with any database failed, or with arXiv rate-limited, is cached for 24 hours
+rather than 14 days, so the gap is refilled soon. A miss with a failure is not cached. A result in which any database was
 skipped by the budget is not cached at all.
 
 ## Security / Logging

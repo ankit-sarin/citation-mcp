@@ -10,6 +10,64 @@ tagged release (SDK host-check disable, commit `b9c50aa`) shipped without
 a corresponding source-pin bump. v0.3.3 brings the pin in sync with the
 tag history.
 
+## [1.1.0] — unreleased
+
+Correctness release. Verified results from earlier versions need care; read the first entry.
+
+### Fixed
+- **A citation could be "verified" when it did not describe the paper found.** In all earlier
+  versions (v0.3.0 to v1.0.5), a citation whose DOI, PMID or arXiv ID exists was returned as
+  verified with confidence 1.0 even when its title, authors or year belonged to a different
+  work, with no warning. Results from those versions that rest on an identifier show that the
+  identifier exists, not that the citation is correct. A citation without an identifier could
+  also be verified against a different paper: a similar title was enough when it was the only
+  field, or when other fields happened to agree. Results from those versions that rest on a
+  title show that a similar title exists. Check such results again with this version.
+- **An identifier with another work's title is now a conflict**: `verified: false`,
+  `match_quality: "conflict"`, `requires_review: true`. `canonical` is the identifier's record,
+  and a search by title is reported in `input_check.title_search`. The same applies when two
+  supplied identifiers belong to different works.
+- **An identifier nobody holds no longer ends the search.** The citation is searched by title. A
+  match is `verified: true` for review, at most "medium", with status `identifier_not_found`.
+  When a lookup failed, the result says that the identifier could not be checked instead.
+- **A match without an identifier needs an agreeing title.** A title that only resembles the
+  record's is reported as "low" and not verified. A different first author, a record without
+  a year, or a title of fewer than four words on its own sets `requires_review`.
+- **A paper cited with a wrong year is found.** A miss that carries a year is searched once
+  more without it. The paper is verified for review when title and first author agree.
+- **Database failures are visible.** A reply that cannot be read, a reply of the wrong shape, a
+  PubMed error document and a disabled database now appear in `databases_failed` with a
+  warning. They used to look like "nothing found".
+- **A PMID with a prefix** ("PMID: 12345678") is cleaned and used. A PMID, DOI, arXiv ID, title or
+  year that cannot be used gives a warning instead of being ignored.
+- **Records of two works are no longer merged into one result.** A record with another DOI or
+  PMID, or with another number in its title ("part I" and "part II", "statistics, 2020" and
+  "statistics, 2021"), is left out with a warning. A preprint and its publication are still merged.
+- **Identifiers in common written forms are read**: a DOI with a label, "www." or a final full
+  stop; an arXiv ID with a label, a subject class or the old form (hep-th/9901001). A DOI
+  containing "#" or "?" now reaches the databases complete.
+- **One citation that cannot be processed no longer fails a whole `bulkVerifyCitations` call.**
+- **Misses are cached only when every database answered.** A match with a failed database keeps
+  24 hours. Stored results from earlier versions are not reused.
+- **`resolveIdentifier`** says when nobody holds an identifier (`identifier_status`), checks that
+  a record carries the identifier asked for before using anything else on it, settles
+  disagreements in a fixed order with a warning, and marks a cached answer.
+
+### Added
+- **`input_check`** in every `verifyCitation` and `bulkVerifyCitations` result: how the supplied
+  fields compare with the record (first author, other authors, year, journal, and the words
+  that differ between the titles), what happened to the identifier, and what a title search
+  found. It is null when one identifier was supplied and nothing else.
+- `match_quality` can be `"conflict"`, and the bulk summary counts it. The counts by match
+  quality now add up to the number of citations.
+- README: "What verified means, and its limits".
+
+### Changed
+- Follow-up searches use Crossref, PubMed and OpenAlex, not Semantic Scholar, and obey the same
+  pacing and time budget. One that the budget refused is named and the result is not cached.
+- The rules for accepting a match are stricter, so the same input can give a different
+  `verified` than before.
+
 ## [1.0.5] — 2026-11-19
 
 Rate-limit release. Tool inputs and the shape of every tool result are unchanged.
