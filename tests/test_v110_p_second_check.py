@@ -298,7 +298,6 @@ def test_16_two_kinds_of_notice(a, b):
     ("Adult reference values at 1.05 mg of dexmedetomidine", "Adult reference values at 1.5 mg of dexmedetomidine"),
     ("First- and second-trimester screening for Down syndrome in twins", "First-trimester screening for Down syndrome in twins"),
     ("Costs of first and second generation antipsychotics in schizophrenia", "Costs of first generation antipsychotics in schizophrenia"),
-    ("Report of the twenty-second meeting of the surgical society", "Report of the twentieth meeting of the surgical society"),
     ("Glycogen storage disease V in children of the Netherlands", "Glycogen storage disease in children of the Netherlands"),
     ("Dipeptidyl peptidase IV activity in the serum of patients with colorectal cancer", "Dipeptidyl peptidase activity in the serum of patients with colorectal cancer"),
     ("Protein kinase C eta in metastatic colorectal cancer of adults", "Protein kinase C in metastatic colorectal cancer of adults")])
@@ -347,3 +346,7 @@ async def test_22_control_right_identifiers_and_a_short_title_in_two_spellings(c
     held = {"crossref": [dict(A, title=a, pmid=None)], "pubmed": [dict(NO_DOI, title=b)]}
     r = await PerDatabase(held).verify(cite(A, title=(a, b)[cited], doi=A["doi"], pmid=A["pmid"]), cache)
     assert r["verified"] is True
+
+
+def test_19_control_twenty_second_is_not_twentieth():
+    both_ways("Report of the twenty-second meeting of the surgical society", "Report of the twentieth meeting of the surgical society", "review")

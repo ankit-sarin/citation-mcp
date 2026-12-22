@@ -91,7 +91,7 @@ async def test_control_blank_authors_give_no_warning(cache):
     assert r["verified"] is True and "authors" not in messages(r)
 
 
-async def test_a_notice_with_another_title_stays_a_conflict(cache):
+async def test_control_a_notice_with_another_title_stays_a_conflict(cache):
     """server.py#115."""
     r = await World([dict(A, title=f"Reply to: {T}")]).verify(cite(B, doi=A["doi"]), cache)
     assert (r["verified"], r["match_quality"]) == (False, "conflict")
@@ -113,7 +113,7 @@ OTHER = "Pembrolizumab for oesophageal cancer in older adults"
     ("arxiv_id", {"arxiv": "500"}, None),  # server.py#223, 227, 228: another database settles an arXiv ID
     ("pmid", {"pubmed": "500"}, "33333333"),  # server.py#244: the record holds another PMID
     ("pmid", {}, None)])  # server.py#243, 245: PubMed answered and does not hold it
-async def test_a_second_identifier_that_semantic_scholar_gives_to_another_work(cache, kind, mode, openalex_pmid):
+async def test_control_a_second_identifier_that_semantic_scholar_gives_to_another_work(cache, kind, mode, openalex_pmid):
     two = dict(B, doi=A["doi"], title=OTHER)  # answered for the DOI of A, under its own DOI
     held = {"crossref": [A], "openalex": [dict(A, pmid=openalex_pmid)], "semantic_scholar": [two]}
     w = PerDatabase(held, s2_doi=B["doi"], mode=mode)
@@ -125,3 +125,33 @@ async def test_control_a_pmid_only_semantic_scholar_knows_is_not_checked_without
     held = {"crossref": [A], "openalex": [dict(A, pmid=None)], "semantic_scholar": [dict(B, doi=A["doi"], title=OTHER)]}
     r = await PerDatabase(held, s2_doi=B["doi"], mode={"pubmed": "500"}).verify(cite(A, doi=A["doi"], pmid=B["pmid"]), cache)
     assert (r["input_check"]["status"], r["requires_review"]) == ("identifier_not_checked", True)
+
+
+def test_control_small_print_of_notation():
+    assert scoring.normalize_title("αβγδ T cells") == scoring.normalize_title("alpha beta gamma delta T cells")
+    assert scoring.one_more_number("η levels in pkc", "Levels in pkceta") is True
+    assert input_check.is_notice_for(f"Correction to: {T}", [{"title": f"Reply to: {T}", "notice": "correction"}]) is None
+
+
+S = "Iron therapy in older adults"
+
+
+@pytest.mark.parametrize("first,second,title,typed", [
+    (f"{S}: a randomised trial", f"{S}: a survey", S, None),  # server.py#133: agrees with both
+    ("Surgery for rectal cancer", "Surgery for gastric cancer", "Surgery for colon cancer", None),  # server.py#134: agrees with neither
+    ("Surgery for rectal cancer", "Surgery for colon cancer", "Surgery for colon cancer", "correction")])  # server.py#135: a notice
+async def test_control_a_title_that_does_not_single_out_the_second_record(cache, monkeypatch, first, second, title, typed):
+    if typed:
+        item = _world.pubmed_item
+        monkeypatch.setattr(_world, "pubmed_item", lambda p: item(p).replace(
+            "</Article>", "<PublicationTypeList><PublicationType>Published Erratum</PublicationType></PublicationTypeList></Article>"))
+    held = {"crossref": [dict(A, title=first, pmid=None)], "pubmed": [dict(A, title=second, pubmed_no_doi=True)]}
+    r = await PerDatabase(held).verify(cite(A, title=title, doi=A["doi"], pmid=A["pmid"]), cache)
+    assert (r["verified"], r["requires_review"], r["databases_confirmed"]) == (True, True, ["crossref"])
+
+
+async def test_control_the_pmid_of_a_reply_does_not_enter_the_record_of_the_original(cache):
+    """server.py#137. Semantic Scholar knows the DOI under another one and gives it the PMID of the reply."""
+    held = {"crossref": [A], "pubmed": [dict(A, title=f"Reply to: {T}", pubmed_no_doi=True)], "semantic_scholar": [A]}
+    r = await PerDatabase(held, s2_doi="10.1000/alias").verify(cite(A, doi=A["doi"], pmid=A["pmid"]), cache)
+    assert (r["databases_confirmed"], r["canonical"]["pmid"], r["requires_review"]) == (["crossref"], None, True)
