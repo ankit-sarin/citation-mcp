@@ -358,7 +358,10 @@ class PubMedClient:
         pmids = await self._esearch_pmids(f"{normalized}[doi]", retmax=1)
         if not pmids:
             return None
-        return await self.search_by_pmid(pmids[0])
+        record = await self.search_by_pmid(pmids[0])
+        if record is None:
+            raise UnreadableReply("pubmed", "a PMID was listed but its record is missing")
+        return record
 
     async def search_by_metadata(
         self,
@@ -384,7 +387,10 @@ class PubMedClient:
         pmids = await self._esearch_pmids(term, retmax=rows)
         if not pmids:
             return []
-        return await self._efetch_pmids(pmids)
+        records = await self._efetch_pmids(pmids)
+        if not records:
+            raise UnreadableReply("pubmed", "PMIDs were listed but no article record was sent")
+        return records
 
     async def aclose(self) -> None:
         await self._client.aclose()

@@ -12,6 +12,7 @@ from typing import Any
 import aiosqlite
 
 from .scoring import (
+    _title_main_part,
     _author_to_string,
     _normalize_arxiv,
     _normalize_pmid,
@@ -43,6 +44,11 @@ def _plain(v: Any) -> str:
     return "" if v is None else str(v).strip()
 
 
+def _main_title(title: str) -> str:
+    main = _title_main_part(title)
+    return normalize_title(main) if main != title else ""
+
+
 def make_cache_key(input_citation: dict) -> str:
     """Build a stable cache key from a verifyCitation input.
 
@@ -61,6 +67,8 @@ def make_cache_key(input_citation: dict) -> str:
         "pmid": _normalize_pmid(input_citation.get("pmid")) if input_citation.get("pmid") else "",
         "arxiv_id": _normalize_arxiv(_plain(input_citation.get("arxiv_id"))),
         "title": normalize_title(_plain(input_citation.get("title"))),
+        # v1.1.0: the subtitle allowance depends on where the main title ends.
+        **({"main": main} if (main := _main_title(_plain(input_citation.get("title")))) else {}),
         "authors": [normalize_author_surname(_author_to_string({k: _plain(v) for k, v in a.items()} if isinstance(a, dict) else a))
                     for a in (authors if isinstance(authors, (list, tuple, str)) else [authors])],
         "year": _plain(input_citation.get("year")),

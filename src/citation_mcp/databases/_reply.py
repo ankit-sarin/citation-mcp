@@ -7,7 +7,8 @@ clients raise ``UnreadableReply`` for it, and the tools list the database in
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Iterable
+from urllib.parse import quote
 
 import httpx
 
@@ -42,7 +43,29 @@ def record_list(value: Any, db_name: str) -> list[dict]:
     """The objects in a result list; raises when it is not a list or holds no object at all."""
     if not isinstance(value, list):
         raise UnreadableReply(db_name, "no result list")
-    records = [item for item in value if isinstance(item, dict)]
+    records = [item for item in value if isinstance(item, dict) and item]
     if value and not records:
         raise UnreadableReply(db_name, "a result list without records")
     return records
+
+
+def doi_path(doi: str) -> str:
+    """A DOI for use in a URL path. "#", "?" and "%" would otherwise cut it short or change it."""
+    return quote(doi, safe="/:;()<>,+=@&!$*'~ ")
+
+
+_TEXT_FIELDS = ("doi", "pmid", "arxiv_id", "openalex_id", "paper_id", "title", "journal", "journal_iso_abbrev")
+
+
+def check_records(records: Iterable[dict], db_name: str) -> None:
+    """Raises UnreadableReply when a field the comparisons read has an unexpected type."""
+    for record in records:
+        for key in _TEXT_FIELDS:
+            if not isinstance(record.get(key), (str, type(None))):
+                raise UnreadableReply(db_name, f"{key} is not text")
+        if not isinstance(record.get("year"), (int, type(None))):
+            raise UnreadableReply(db_name, "year is not a number")
+        for author in record.get("authors") or []:
+            parts = author.values() if isinstance(author, dict) else [author]
+            if not all(isinstance(p, (str, type(None))) for p in parts):
+                raise UnreadableReply(db_name, "an author is not text")

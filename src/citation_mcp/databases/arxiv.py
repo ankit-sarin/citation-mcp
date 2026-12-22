@@ -58,7 +58,7 @@ class ArxivSpacing:
 _ATOM_NS = "http://www.w3.org/2005/Atom"
 _ARXIV_NS = "http://arxiv.org/schemas/atom"
 
-_ARXIV_ID_RE = re.compile(r"abs/([^/]+?)(v\d+)?$")
+_ARXIV_ID_RE = re.compile(r"abs/(.+?)(v\d+)?$")
 _ARXIV_VERSION_RE = re.compile(r"v\d+$", re.IGNORECASE)
 
 
@@ -142,8 +142,8 @@ def _parse_feed(xml_bytes: bytes) -> list[dict]:
     for entry in root.findall(_atom("entry")):
         # arXiv returns a synthetic empty entry with an error <title> on miss;
         # filter to entries that look like real records.
-        if entry.findtext(_atom("id"), "").strip() == "http://arxiv.org/api/errors":
-            continue
+        if entry.findtext(_atom("id"), "").strip().startswith("http://arxiv.org/api/errors"):
+            raise UnreadableReply("arxiv", "an error entry")
         parsed = _parse_entry(entry)
         if parsed and parsed.get("arxiv_id"):
             out.append(parsed)

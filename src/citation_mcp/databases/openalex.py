@@ -20,7 +20,7 @@ from typing import Any
 
 import httpx
 
-from ._reply import json_object, record_list, record_object
+from ._reply import doi_path, json_object, record_list, record_object
 from ..scoring import normalize_doi
 from ..log_redaction import reraise_redacted
 from ..pacing import check_wait, paced
@@ -232,7 +232,7 @@ class OpenAlexClient:
         normalized = normalize_doi(doi)
         if not normalized:
             return None
-        response = await self._request(f"/works/doi:{normalized}", params=self._params())
+        response = await self._request(f"/works/doi:{doi_path(normalized)}", params=self._params())
         if response.status_code == 404:
             return None
         if response.status_code != 200:
@@ -280,8 +280,6 @@ class OpenAlexClient:
         if filters:
             params["filter"] = ",".join(filters)
         response = await self._request("/works", params=params)
-        if response.status_code == 404:
-            return []
         if response.status_code != 200:
             try:
                 response.raise_for_status()

@@ -94,7 +94,7 @@ async def test_b_identifiers_of_two_works_are_a_conflict(cache, fields, canonica
     assert is_conflict(r)
     assert r["canonical"]["title"] == canonical["title"]
     assert r["input_check"]["identifier"]["other_identifiers"][0]["record"]["title"] == B["title"]
-    assert "belong to different works" in messages(r)
+    assert "belong to different records" in messages(r)
     assert (r["input_check"]["title_search"] is not None) == (fields == FALSE)
 
 

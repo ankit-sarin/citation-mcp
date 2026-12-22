@@ -18,10 +18,13 @@ from .scoring import (
     normalize_author_surname,
     normalize_doi,
     normalize_journal,
+    title_numbers_differ,
 )
 from .title_rule import AGREE, CONFLICT, best_title, title_differences
 
 IDENTIFIERS = ("doi", "pmid", "arxiv_id")
+# arXiv, bioRxiv and medRxiv, Research Square, Preprints.org, SSRN, OSF.
+_PREPRINT_DOIS = ("10.48550/", "10.1101/", "10.21203/", "10.20944/", "10.2139/ssrn", "10.31219/", "10.31234/")
 _NORMALIZE = {"doi": normalize_doi, "pmid": _normalize_pmid, "arxiv_id": _normalize_arxiv}
 
 # Values of input_check.status, besides None (nothing was found to compare with).
@@ -48,13 +51,19 @@ def values_held(records: Iterable[dict], kind: str) -> set[str]:
 
 
 def contradicts(record: dict, records: Iterable[dict]) -> bool:
-    """True when ``record`` has a DOI or PMID and ``records`` hold only other ones."""
+    """True when ``record`` has a DOI or PMID and ``records`` hold only other ones, or when the
+    numbers in the titles show another part or edition."""
     records = list(records)
     for kind in ("doi", "pmid"):
         own, held = identifier_key(kind, record.get(kind)), values_held(records, kind)
         if own and held and own not in held:
             return True
-    return False
+    titles = [r["title"] for r in records if r.get("title")]
+    return bool(record.get("title") and titles) and all(title_numbers_differ(record["title"], t) for t in titles)
+
+
+def is_preprint_doi(value: Any) -> bool:
+    return identifier_key("doi", value).startswith(_PREPRINT_DOIS)
 
 
 def same_work(records: list[dict], other: dict, other_kind: str) -> str:
@@ -207,11 +216,12 @@ def nothing_to_compare(citation: dict) -> bool:
         citation.get(k) for k in ("title", "authors", "journal")) and citation.get("year") is None
 
 
-_ARXIV_URL_RE = re.compile(r"^https?://(?:www\.)?arxiv\.org/(?:abs|pdf)/(.+?)(?:\.pdf)?$", re.IGNORECASE)
+_ARXIV_PREFIX_RE = re.compile(
+    r"^(?:(?:https?://)?(?:www\.)?arxiv\.org/(?:abs|pdf)/|(?:https?://)?(?:dx\.)?(?:doi\.org/)?10\.48550/arxiv\.|arxiv\s*:?\s*)",
+    re.IGNORECASE)
 
 
 def clean_arxiv(value: Any) -> str:
-    """An arXiv ID given as a URL, reduced to the ID; anything else unchanged."""
-    text = str(value).strip()
-    m = _ARXIV_URL_RE.match(text)
-    return m.group(1) if m else text
+    """An arXiv ID given as a URL, a DOI, or with a label or subject class, reduced to the ID."""
+    text = re.sub(r"\s*\[[^\]]*\]$", "", str(value).strip())
+    return re.sub(r"\.pdf$", "", _ARXIV_PREFIX_RE.sub("", text), flags=re.IGNORECASE)

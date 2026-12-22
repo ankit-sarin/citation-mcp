@@ -17,7 +17,7 @@ from typing import Any
 
 import httpx
 
-from ._reply import json_object, record_list, record_object
+from ._reply import doi_path, json_object, record_list, record_object
 from ..scoring import clean_pmid, normalize_doi
 from ..log_redaction import reraise_redacted
 from ..config import RateConfig
@@ -191,7 +191,7 @@ class SemanticScholarClient:
         normalized = normalize_doi(doi)
         if not normalized:
             return None
-        return await self._get_paper(f"/paper/DOI:{normalized}")
+        return await self._get_paper(f"/paper/DOI:{doi_path(normalized)}")
 
     async def search_by_paper_id(self, paper_id: str) -> dict | None:
         pid = (paper_id or "").strip()
@@ -222,8 +222,6 @@ class SemanticScholarClient:
         if year is not None:
             params["year"] = f"{year - 1}-{year + 1}"
         response = await self._request("/paper/search", params=params)
-        if response.status_code == 404:
-            return []
         if response.status_code != 200:
             try:
                 response.raise_for_status()

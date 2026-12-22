@@ -26,6 +26,7 @@ from .cache import Cache, make_cache_key
 from .config import RateConfig, load_rate_config
 from .log_redaction import redact_query_string_in_text
 from .pacing import RateBudgetExhausted, RatePacer, budget
+from .databases._reply import check_records
 from .databases.arxiv import ArxivClient, ArxivRateLimited, ArxivSpacing
 from .databases.crossref import CrossrefClient
 from .databases.openalex import OpenAlexClient, _extract_openalex_id
@@ -47,6 +48,7 @@ from .scoring import (
     score_bibliographic_match,
     score_match,
     subtitle_allowance,
+    title_numbers_differ,
 )
 from .title_rule import best_title, title_verdict, usable_title
 
@@ -272,6 +274,11 @@ def _empty_canonical_from_input(input_citation: dict) -> dict:
     }
 
 
+def _read(db_name: str, records: list[dict] | None) -> list[dict]:
+    check_records(records or [], db_name)
+    return records or []
+
+
 def _first_author_str(input_citation: dict) -> str | None:
     authors = input_citation.get("authors") or []
     if not authors:
@@ -308,19 +315,16 @@ async def _fetch_from_db(
         if arxiv_id and db_name == "arxiv":
             # v1.1.0: by its own identifier even beside a DOI, so the two can be compared.
             rec = await client.search_by_arxiv_id(arxiv_id)
-            return db_name, "arxiv_id", ([rec] if rec else []), None
+            return db_name, "arxiv_id", _read(db_name, [rec] if rec else []), None
         if doi:
             if hasattr(client, "search_by_doi"):
                 rec = await client.search_by_doi(doi)
-                return db_name, "doi", ([rec] if rec else []), None
+                return db_name, "doi", _read(db_name, [rec] if rec else []), None
             return db_name, "doi", [], None
         if pmid:
-            if db_name == "pubmed":
+            if db_name in ("pubmed", "semantic_scholar"):
                 rec = await client.search_by_pmid(pmid)
-                return db_name, "pmid", ([rec] if rec else []), None
-            if db_name == "semantic_scholar":
-                rec = await client.search_by_pmid(pmid)
-                return db_name, "pmid", ([rec] if rec else []), None
+                return db_name, "pmid", _read(db_name, [rec] if rec else []), None
             # Fall through to metadata search for DBs without PMID lookup.
         # Metadata fall-back path.
         if not title:
@@ -347,7 +351,7 @@ async def _fetch_from_db(
                 journal=journal,
                 rows=5,
             )
-        return db_name, "metadata", cands or [], None
+        return db_name, "metadata", _read(db_name, cands), None
     except ArxivRateLimited as e:
         # Soft signal for the caller — arXiv being rate-limited is routine and
         # not a "DB failed" condition.
@@ -421,7 +425,7 @@ def _usable_input(citation: dict) -> tuple[dict, list[dict]]:
         if out[key] is None or out[key] == "" or out[key] == []:
             del out[key]
     if "doi" in out:
-        use("doi", str(out["doi"]) if normalize_doi(str(out["doi"])) else None, "DOI")
+        use("doi", normalize_doi(str(out["doi"])) or None, "DOI")
     if "pmid" in out:
         use("pmid", clean_pmid(out["pmid"]), "PMID")
     if "arxiv_id" in out:
@@ -433,8 +437,17 @@ def _usable_input(citation: dict) -> tuple[dict, list[dict]]:
             use("year", int(str(out["year"]).strip()), "year")
         except ValueError:
             use("year", None, "year")
+    if "journal" in out:
+        use("journal", out["journal"] if isinstance(out["journal"], str) else None, "journal")
     if isinstance(out.get("authors"), (str, dict)):
         out["authors"] = [out["authors"]]
+    if "authors" in out:
+        given = out["authors"] if isinstance(out["authors"], (list, tuple)) else []
+        names = [a for a in given if isinstance(a, str) or (
+            isinstance(a, dict) and all(isinstance(v, (str, type(None))) for v in a.values()))]
+        if len(names) < len(given) or not names:
+            warnings.append(_unusable_warning("authors", out["authors"]))
+        out["authors"] = names
     return out, warnings
 
 
@@ -570,8 +583,9 @@ def _merged(matched: dict[str, tuple[dict, dict]], best_db: str, warnings: list[
             db_name == best_db
             or not normalize_title(other_title or "")
             or not normalize_title(best_title_text or "")
-            or _title_similarity(best_title_text, other_title) >= SAME_WORK_TITLE_FLOOR
-            or subtitle_allowance(best_title_text, other_title)
+            or (not title_numbers_differ(best_title_text, other_title)
+                and (_title_similarity(best_title_text, other_title) >= SAME_WORK_TITLE_FLOOR
+                     or subtitle_allowance(best_title_text, other_title)))
         ):
             kept[db_name] = (score, record)
             continue
@@ -597,6 +611,26 @@ def _merged(matched: dict[str, tuple[dict, dict]], best_db: str, warnings: list[
         "score_breakdown": best_score.get("score_breakdown"),
         "records": records,
     }
+
+
+def _one_work(accepted: dict[str, tuple[dict, dict]], warnings: list[dict]) -> tuple[dict[str, tuple[dict, dict]], str]:
+    """Title-search matches reduced to the best one's work, and the database that gave it.
+
+    v1.1.0: a record with another DOI or PMID is another record, however alike the titles. A
+    preprint DOI beside a publisher's is the exception: those two are merged, as before."""
+    best_db = max(accepted, key=lambda n: (accepted[n][0]["confidence"], accepted[n][0]["score_breakdown"]["title_sim"]))
+    best = accepted[best_db][1]
+    kept = {}
+    for name, (score, record) in accepted.items():
+        other, reference = dict(record), dict(best)
+        if input_check.is_preprint_doi(record.get("doi")) != input_check.is_preprint_doi(best.get("doi")):
+            other["doi"] = None
+        if input_check.contradicts(other, [reference]):
+            warnings.append({"source": "merge", "level": "warning",
+                             "message": f"excluded_{name}_record_is_another_work_with_a_similar_title"})
+        else:
+            kept[name] = (score, record)
+    return kept, best_db
 
 
 def _needs_review(result: dict, note: str, warnings: list[dict]) -> None:
@@ -629,6 +663,8 @@ async def _verify_citation(
     roundtrip is performed; the result is still written to cache on the way out.
     """
     # Input validation
+    if not isinstance(input_citation, dict):
+        return {"error": "citation_must_be_an_object", "message": "Each citation must be an object with named fields."}
     if not (input_citation.get("doi") or input_citation.get("pmid") or input_citation.get("title")):
         return {
             "error": "at_least_one_of_doi_pmid_title_required",
@@ -715,15 +751,15 @@ async def _decide(citation: dict, supplied: list[str], run: _Run) -> dict:
     # The first supplied identifier that a database holds decides which record to compare.
     for kind in supplied:
         held = run.holders(kind, citation[kind])
-        if not held and check["not_found"]:
+        if not held and (check["not_found"] or check["not_checked"]):
             held = await _look_up(kind, citation[kind], run)
         if held:
             check["kind"] = kind
             return await _decide_by_identifier(citation, supplied, kind, held, run, check)
         if run.not_answered(kind):
             check["not_checked"].append(kind)
-            break
-        check["not_found"].append(kind)
+        else:
+            check["not_found"].append(kind)
     return await _decide_by_title(citation, run, check)
 
 
@@ -803,7 +839,7 @@ async def _decide_by_identifier(
         if clash and clash["record"] is None:
             what = f"the supplied {_ID_NAMES[clash['kind']]} is not the one on the record of the supplied {_ID_NAMES[kind]}"
         elif clash:
-            what = "the supplied identifiers belong to different works"
+            what = "the supplied identifiers belong to different records"
         else:
             what = f"the supplied title does not match the record of the supplied {_ID_NAMES[kind]}"
         run.warnings.append({"source": "input_check", "level": "warning",
@@ -818,6 +854,13 @@ async def _decide_by_identifier(
     matched.update(_match_titles(citation, by_title, exclude=lambda r: input_check.contradicts(r, records)).accepted)
     matched.update(_match_titles(citation, {n: c for n, c in run.looked_up.items() if n not in matched}).accepted)
     result = _merged({n: matched[n] for n in run.clients if n in matched}, best_db, run.warnings)
+    if any(input_check.values_held(records, k) for k in supplied[:supplied.index(kind)] if k in check["not_checked"]):
+        # The record carries another value of an identifier that could not be looked up, so the
+        # supplied one may belong to a different work.
+        check["title_search"] = _title_search_report(citation, run.by_title, run, records[0])
+        miss = {**_no_match(_TitleMatches()), "match_quality": "low", "requires_review": True, "records": records}
+        _note_missing(miss, check, run)
+        return {**miss, "check": check}
     check["status"] = input_check.AGREES
     if verdict == title_rule.REVIEW or (title and verdict is None) or check["others"]:
         check["status"] = input_check.REVIEW
@@ -831,12 +874,18 @@ async def _decide_by_identifier(
 async def _compare_identifier(kind: str, value: Any, records: list[dict], run: _Run) -> tuple[str, dict | None]:
     """A second supplied identifier against the records of the first. Returns the outcome
     (agree, review, conflict, not_found or not_checked) and the second identifier's record."""
-    held = input_check.values_held(records, kind)
+    # A PMID is PubMed's own: when PubMed's record gives one, another database's does not count.
+    held = (input_check.values_held([r for r in records if r.get("source") == "pubmed"], kind) if kind == "pmid" else set()) \
+        or input_check.values_held(records, kind)
     if input_check.identifier_key(kind, value) in held:
         return title_rule.AGREE, None
     if kind == "arxiv_id" and f"10.48550/arxiv.{input_check.identifier_key(kind, value)}" in input_check.values_held(records, "doi"):
         return title_rule.AGREE, None
-    found = run.holders(kind, value) or await _look_up(kind, value, run)
+
+    def elsewhere(holders: dict[str, dict]) -> dict[str, dict]:
+        return {n: r for n, r in holders.items() if not any(r is known for known in records)}
+
+    found = elsewhere(run.holders(kind, value)) or elsewhere(await _look_up(kind, value, run))
     if found:
         record = next(iter(found.values()))
         return input_check.same_work(records, record, kind), record
@@ -867,8 +916,7 @@ async def _decide_by_title(citation: dict, run: _Run, check: dict) -> dict:
         check["title_search"] = _title_search_report(citation, run.by_title, run, None)
     matches = _match_titles(citation, run.by_title)
     if matches.accepted:
-        accepted = {n: matches.accepted[n] for n in run.clients if n in matches.accepted}
-        best_db = max(accepted, key=lambda n: accepted[n][0]["confidence"])
+        accepted, best_db = _one_work({n: matches.accepted[n] for n in run.clients if n in matches.accepted}, run.warnings)
         result = _merged(accepted, best_db, run.warnings)
         check["status"] = input_check.AGREES
         _review_reasons(citation, result, check, run)
@@ -891,6 +939,9 @@ async def _decide_by_title(citation: dict, run: _Run, check: dict) -> dict:
         if isinstance(retried, dict):
             return retried
         matches.possible.extend(retried)
+    elif title and citation.get("year") is not None:
+        run.warnings.append({"source": "input_check", "level": "warning", "message":
+                             "the search without the year was not made because a database did not answer"})
     result = _no_match(matches)
     possible = matches.best_possible()
     if possible:
@@ -949,7 +1000,7 @@ async def _retry_without_year(citation: dict, run: _Run, check: dict) -> dict | 
     title = citation["title"]
     accepted = {n: a for n, a in matches.accepted.items() if input_check.first_author_agrees(citation, [a[1]])}
     if accepted:
-        best_db = max(accepted, key=lambda n: accepted[n][0]["confidence"])
+        accepted, best_db = _one_work(accepted, run.warnings)
         result = _merged(accepted, best_db, run.warnings)
         years = [r["year"] for r in result["records"] if r.get("year")]
         off = bool(years) and all(abs(citation["year"] - y) > 1 for y in years)
@@ -1010,14 +1061,18 @@ async def bulk_verify_citations(
 
     async def _one(c: dict) -> dict:
         async with sem:
-            return await verify_citation(
-                c, crossref, cache,
-                pubmed=pubmed,
-                openalex=openalex,
-                semantic_scholar=semantic_scholar,
-                arxiv=arxiv,
-                force_refresh=force_refresh,
-            )
+            try:
+                return await verify_citation(
+                    c, crossref, cache,
+                    pubmed=pubmed,
+                    openalex=openalex,
+                    semantic_scholar=semantic_scholar,
+                    arxiv=arxiv,
+                    force_refresh=force_refresh,
+                )
+            except Exception as e:  # noqa: BLE001 — v1.1.0: one citation never loses the others
+                logger.exception("bulkVerifyCitations: one citation failed")
+                return {"error": "verification_failed", "message": f"this citation could not be checked ({type(e).__name__})"}
 
     # v1.0.5 (C4): one deadline for the whole bulk call, shared by every citation.
     with budget(budget_seconds):
@@ -1101,6 +1156,8 @@ _RESOLVE_NORMALIZE = {"doi": normalize_doi, "pmid": _normalize_pmid, "arxiv": _n
 
 
 def _same_id(kind: str, a: Any, b: Any) -> bool:
+    if kind == "openalex":
+        a, b = (_extract_openalex_id(str(v)) or v for v in (a, b))
     norm = _RESOLVE_NORMALIZE.get(kind, lambda v: v.strip().lower())
     return norm(str(a)) == norm(str(b))
 
@@ -1114,7 +1171,8 @@ def _merge_ids(base: dict, answers: dict[str, dict]) -> tuple[dict, list[dict]]:
         for kind, value in answers.get(db_name, {}).items():
             if not value:
                 continue
-            if not merged.get(kind):
+            if not merged.get(kind) or (kind in ("openalex", "semantic_scholar") and kept_from[kind] == "input"):
+                # The database's own form of its identifier replaces a URL, an alias or a CorpusID.
                 merged[kind], kept_from[kind] = value, db_name
             elif not _same_id(kind, merged[kind], value):
                 source = "the supplied value" if kept_from[kind] == "input" else f"{kept_from[kind]} gives {merged[kind]}, which"
@@ -1167,7 +1225,7 @@ async def _resolve_identifier(
             "error": "invalid_from_type",
             "message": f"from_type must be one of {list(_RESOLVE_TYPES)}.",
         }
-    if not identifier or not isinstance(identifier, str):
+    if not isinstance(identifier, str) or not identifier.strip():
         return {"error": "identifier_required", "message": "Provide a non-empty `identifier`."}
     if to_types is None:
         to_types = list(_RESOLVE_TYPES)
@@ -1175,6 +1233,9 @@ async def _resolve_identifier(
         if t not in _RESOLVE_TYPES:
             return {"error": "invalid_to_type", "message": f"to_type '{t}' invalid."}
 
+    given = identifier
+    if from_type == "arxiv":
+        identifier = input_check.clean_arxiv(identifier)
     cache_key = _resolve_cache_key(from_type, identifier)
     if not force_refresh:
         cached = await cache.get(cache_key)
@@ -1200,11 +1261,13 @@ async def _resolve_identifier(
     warnings: list[dict] = []
     degraded = {"budget_skipped": False, "rate_limited": False}  # v1.0.5 (CM-108F P3, P5)
     answers: dict[str, dict] = {}  # database -> the identifiers on its record
+    doubted: list[str] = []  # databases that give the DOI found to another record
 
     async def _query(db_name: str, coro: Awaitable[dict | None], kind: str, value: str) -> None:
         databases_queried.append(db_name)
         try:
             rec = await coro
+            check_records([rec] if rec else [], db_name)
         except ArxivRateLimited:
             warnings.append({
                 "source": db_name,
@@ -1232,13 +1295,18 @@ async def _resolve_identifier(
         ids = _ids_from_record(rec)
         if not ids:
             return
-        # v1.1.0: the record must be the one asked for before anything on it is used. PubMed is
-        # asked for a DOI by search, so its record must also carry one.
+        # v1.1.0: the record must show the identifier asked for before anything on it is used,
+        # and must not show another value of the supplied one.
         own = ids.get(kind)
-        if kind in _RESOLVE_NORMALIZE and ((own and not _same_id(kind, own, value)) or (
-                not own and kind == "doi" and db_name == "pubmed")):
+        first = ids.get(from_type) if from_type in _RESOLVE_NORMALIZE else None
+        if kind in _RESOLVE_NORMALIZE and not (own and _same_id(kind, own, value)):
             warnings.append({"source": db_name, "level": "warning", "message":
                              f"{db_name} answered with a record that has {f'another {kind}' if own else f'no {kind}'}; it was not used"})
+            return
+        if first and not _same_id(from_type, first, identifier):
+            warnings.append({"source": db_name, "level": "warning", "message":
+                             f"{db_name} gives {from_type} {first} for {kind} {value}; its record was not used"})
+            doubted.append(db_name)
             return
         answers[db_name] = ids
 
@@ -1295,11 +1363,16 @@ async def _resolve_identifier(
             followup.append(_query("semantic_scholar", semantic_scholar.search_by_doi(doi), "doi", doi))
         if followup:
             await asyncio.gather(*followup)
+            if doubted and [n for n, ids in answers.items() if ids.get("doi")] == ["semantic_scholar"]:
+                # Only Semantic Scholar links the two, and the DOI's record contradicts it.
+                answers["semantic_scholar"] = {**answers["semantic_scholar"], "doi": None}
+                warnings.append({"source": "resolve", "level": "warning", "message":
+                                 f"the DOI {doi} given by semantic_scholar belongs to another record and was not used"})
             resolved, disagreements = _merge_ids(supplied, answers)
     warnings.extend(disagreements)
 
     result = {
-        "identifier": identifier,
+        "identifier": given,
         "from_type": from_type,
         "identifier_status": status,
         "resolved": {k: resolved.get(k) for k in _RESOLVE_TYPES},

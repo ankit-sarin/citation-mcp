@@ -67,16 +67,22 @@ def _nfkd_fold(s: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
 
 
+_DOI_URL_RE = re.compile(r"^(?:doi\s*:?\s*)?(?:https?://)?(?:www\.|dx\.)?doi\.org/", re.IGNORECASE)
+_DOI_LABEL_RE = re.compile(r"^doi\s*:?\s*(?=10\.)", re.IGNORECASE)
+
+
 def normalize_doi(doi: str) -> str:
     """Strip prefixes (https://doi.org/, http://doi.org/, doi:), lowercase, strip whitespace."""
     if doi is None:
         return ""
+    # v1.1.0: "DOI 10...", "doi.org/10...", "www.doi.org", a prefix given twice, a query string
+    # after a URL, and the punctuation that ends a sentence are cleaned too.
     s = doi.strip()
-    for prefix in ("https://doi.org/", "http://doi.org/", "https://dx.doi.org/", "http://dx.doi.org/", "doi:"):
-        if s.lower().startswith(prefix):
-            s = s[len(prefix):]
-            break
-    return s.strip().lower()
+    s, url = _DOI_URL_RE.subn("", s)
+    if url:
+        s = re.sub(r"\?(?:utm|ref|source)[^=]*=.*$", "", s)
+    s = _DOI_LABEL_RE.sub("", s)
+    return s.strip().rstrip(".,;").lower()
 
 
 _LEADING_ARTICLES = re.compile(r"^(the|a|an)\s+", re.IGNORECASE)
@@ -315,6 +321,17 @@ def _title_main_part(title: str) -> str:
     """Raw title up to its first subtitle delimiter (the whole title if there is none)."""
     m = _SUBTITLE_DELIMITER_RE.search(title)
     return title[: m.start()] if m else title
+
+
+_ROMAN = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8", "ix": "9", "x": "10"}
+
+
+def title_numbers_differ(a: str | None, b: str | None) -> bool:
+    """True when both titles carry numbers and each has one the other lacks: "statistics, 2020"
+    and "statistics, 2021", or "part I" and "part II" (v1.1.0). Such records are not merged."""
+    x, y = ({_ROMAN.get(w, w) for w in re.findall(r"\d+|[a-z]+", normalize_title(t or "")) if w.isdigit() or w in _ROMAN}
+            for t in (a, b))
+    return not (x <= y or y <= x)
 
 
 def subtitle_allowance(title_a: str | None, title_b: str | None) -> bool:

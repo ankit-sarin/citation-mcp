@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 
 from .. import __version__
-from ._reply import json_object, record_list, record_object
+from ._reply import doi_path, json_object, record_list, record_object
 from ..scoring import normalize_doi
 from ..log_redaction import reraise_redacted
 from ..config import RateConfig
@@ -210,7 +210,7 @@ class CrossrefClient:
             return None
         # Crossref's /works/{doi} endpoint is case-insensitive but the polite pool
         # is friendlier with normalized lowercase DOIs.
-        response = await self._request_with_retries("GET", f"/works/{normalized}",
+        response = await self._request_with_retries("GET", f"/works/{doi_path(normalized)}",
                                                    pacer=self.single_pacer)
         if response.status_code == 404:
             return None
@@ -243,8 +243,6 @@ class CrossrefClient:
 
         response = await self._request_with_retries("GET", "/works", params=params,
                                                    pacer=self.query_pacer)
-        if response.status_code == 404:
-            return []
         try:
             response.raise_for_status()
         except httpx.HTTPStatusError as _err:
