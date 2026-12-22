@@ -57,7 +57,9 @@ which lists what differs, and look at every result with `requires_review: true`.
 - **Volume, issue and pages are not compared**, and neither are retraction status or record type.
 - **Follow-up searches** (after a conflict, an identifier nobody holds, or a wrong year) use
   Crossref, PubMed and OpenAlex. Semantic Scholar is left out because of its request limit.
-  `input_check.title_search` names the databases searched, failed and skipped.
+  `input_check.title_search` names the databases searched, failed and skipped. **They are not
+  made when a database failed.** A correct paper with a wrong DOI or a wrong year is then not
+  found; a warning says so. Semantic Scholar often refuses requests, so repeat such a citation later.
 - **A miss is only as good as the databases that answered.** `databases_failed` lists those that did not.
 
 | `input_check.status` | Meaning | `verified` |

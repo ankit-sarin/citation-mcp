@@ -1,0 +1,2 @@
+> **Superseded by v1.1.0. Check earlier results again.** In v0.3.0 to v1.0.5, a citation whose DOI, PMID or arXiv ID exists was returned as `verified: true` with confidence 1.0 even when its title, authors or year belonged to a different work, and without a warning. A citation without an identifier could also be verified against a different paper with a similar title. A verified result from these versions shows that the identifier or a similar title exists, not that the citation is correct.
+

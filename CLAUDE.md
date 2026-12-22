@@ -150,7 +150,7 @@ on the DGX; logs via `journalctl -u citation-mcp -f`.
 uv run pytest -v
 ```
 
-Current count from a clean checkout: **949 passing + 4 skipped** (measured
+Current count from a clean checkout: **1334 passing + 4 skipped** (measured
 2026-12-22, branch v1.1.0-dev). Suites worth knowing by name:
 - `tests/test_regression_30_fixture.py`: fixture validation.
 - `tests/auth/test_resource_audience.py` (58): AUD-FIX-1024 resource/audience, both
@@ -158,7 +158,7 @@ Current count from a clean checkout: **949 passing + 4 skipped** (measured
 - `tests/test_arxiv_id_authority.py` (7): `canonical.arxiv_id` authority/redundancy.
 - `tests/test_gate_opt1_correctness.py` (T1–T6) and
   `tests/test_gate_opt1_citation_count.py` (6): mocked correctness checks moved out of the live gate.
-- `tests/test_title_rule.py` (23) and `tests/test_v110_*.py` (331): v1.1.0. They run against
+- `tests/test_title_rule.py` and `tests/test_v110_*.py` (739 together): v1.1.0. They run against
   `tests/_world.py`, an offline world of fake transports that apply the filters the clients send.
 - `tests/harness/test_row_status.py` (19) and `tests/harness/test_cold_payload.py` (8):
   row status, unexpected tally, cold payload and replay (Phase CM-111B).
@@ -601,6 +601,7 @@ The rulings and measurements are in `docs/READOUT_CM112A.md`, `docs/READOUT_CM11
   database goes into `databases_failed`.
 - **Row 030** is still not verified. Its `match_quality` is now "low" (it was "none"), because the
   nearest title falls in the review band.
+- **Row 015** no longer carries a Semantic Scholar `paper_id`: that record is the published correction.
 - **A failed database ends the fallbacks.** The title search after an unknown identifier and the search
   without the year run only when every database answered (rulings e and g of CM-112B).
 
