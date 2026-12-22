@@ -1021,14 +1021,15 @@ async def bulk_verify_citations(
         results = await asyncio.gather(*[_one(c) for c in citations])
     elapsed = time.monotonic() - start
 
-    by_quality = {"high": 0, "medium": 0, "low": 0, "none": 0}
+    # v1.1.0: "conflict" is counted, and anything without a quality (an input error) counts as
+    # "none", so the counts add up to the number of inputs.
+    by_quality = {"high": 0, "medium": 0, "low": 0, "none": 0, "conflict": 0}
     verified = 0
     with_warnings = 0
     cache_hits = 0
     for r in results:
         mq = r.get("match_quality", "none")
-        if mq in by_quality:
-            by_quality[mq] += 1
+        by_quality[mq if mq in by_quality else "none"] += 1
         if r.get("verified"):
             verified += 1
         ws = r.get("warnings") or []
