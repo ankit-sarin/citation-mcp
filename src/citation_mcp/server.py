@@ -543,9 +543,12 @@ def _match_titles(citation: dict, by_title: dict[str, list[dict]], exclude: Call
             if exclude(record):
                 continue
             score = score_bibliographic_match(wanted, record)
-            if score["match_quality"] != "none":
+            verdict = title_verdict(wanted.get("title"), record.get("title"))
+            if score["match_quality"] != "none" and verdict == title_rule.AGREE:
                 accepted.append((score, record))
                 continue
+            if verdict == title_rule.REVIEW and score["score_breakdown"]["rejected_by"] in (None, "title_similarity_below_floor"):
+                out.possible.append((score["score_breakdown"]["title_sim"], score, record))
             rejected.append(score)
         if accepted:
             out.accepted[db_name] = max(accepted, key=lambda a: a[0]["confidence"])
@@ -865,6 +868,7 @@ async def _decide_by_title(citation: dict, run: _Run, check: dict) -> dict:
         best_db = max(accepted, key=lambda n: accepted[n][0]["confidence"])
         result = _merged(accepted, best_db, run.warnings)
         check["status"] = input_check.AGREES
+        _review_reasons(citation, result, check, run)
         if check["title_search"]:
             check["title_search"]["record"] = input_check.brief(accepted[best_db][1], title)
         if check["not_checked"] and any(
@@ -880,6 +884,16 @@ async def _decide_by_title(citation: dict, run: _Run, check: dict) -> dict:
         return {**result, "check": check}
 
     result = _no_match(matches)
+    possible = matches.best_possible()
+    if possible:
+        # A paper with a similar title exists. It is reported, not adopted.
+        result.update(match_quality="low", requires_review=True, score_breakdown=possible[1]["score_breakdown"])
+        check["status"] = input_check.REVIEW
+        result["records"] = [possible[2]]
+        searched = {**run.by_title, **{n: [] for n in (check["title_search"] or {}).get("databases", [])}}
+        check["title_search"] = _title_search_report(citation, searched, run, possible[2])
+        run.warnings.append({"source": "input_check", "level": "warning", "message":
+                             "a record with a similar title was found but not accepted; see input_check.title_search"})
     if check["not_checked"] or missing:
         _note_missing(result, check, run)
     return {**result, "check": check}
@@ -899,6 +913,23 @@ def _no_match(matches: _TitleMatches) -> dict:
         "score_breakdown": best["score_breakdown"] if best else None,
         "records": [],
     }
+
+
+def _review_reasons(citation: dict, result: dict, check: dict, run: _Run) -> None:
+    """v1.1.0 (CM-112B f): matches without an identifier that a person should look at."""
+    records = result["records"]
+    reasons = []
+    if input_check.first_author_agrees(citation, records) is False:
+        reasons.append("the first author differs from the record")
+    if citation.get("year") is not None and not any(r.get("year") for r in records):
+        reasons.append("the record has no year to compare with the supplied one")
+    only_title = not any(citation.get(k) for k in ("authors", "year", "journal", "volume", "issue", "pages"))
+    if only_title and len(normalize_title(citation["title"]).split()) < _SHORT_TITLE_WORDS:
+        reasons.append("the title is short and nothing else was supplied")
+    if reasons:
+        result["requires_review"] = True
+        check["status"] = input_check.REVIEW
+        run.warnings.append({"source": "input_check", "level": "warning", "message": "; ".join(reasons)})
 
 
 # ---------------------------------------------------------------------------

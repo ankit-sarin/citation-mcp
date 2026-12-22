@@ -194,9 +194,13 @@ async def test_r3_composite_across_two_dbs_pubmed_excluded(cache):
 
 
 async def test_r3_excluded_record_gives_exactly_one_warning_and_no_new_key(cache):
-    cr = rec("crossref", doi="10.1/a", title=ATTN, authors=[{"family": "Vaswani", "given": "A"}])
-    res = await run({"title": ATTN, "authors": ["Vaswani"]}, cache,
-                    crossref=FakeClient(metadata=[cr]), pubmed=FakeClient(metadata=[LOOKALIKE_PM]))
+    # Since v1.1.0 (CM-112B f) LOOKALIKE_PM no longer reaches the merge: the title rule refuses
+    # it. Two records that both agree with the supplied title but not with each other still do.
+    cr = rec("crossref", doi="10.1/a", title=ATTN + ": a study", authors=[{"family": "Vaswani", "given": "A"}])
+    pm = rec("pubmed", pmid="42927006", title=ATTN + ": case reports",
+             authors=[{"family": "Vaswani", "given": "A"}])
+    res = await run({"title": ATTN}, cache,
+                    crossref=FakeClient(metadata=[cr]), pubmed=FakeClient(metadata=[pm]))
     assert merge_warnings(res) == [{
         "source": "merge", "level": "warning",
         "message": "excluded_pubmed_title_disagrees_with_best_match",
