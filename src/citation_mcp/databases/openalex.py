@@ -20,6 +20,7 @@ from typing import Any
 
 import httpx
 
+from ._reply import json_object, record_list, record_object
 from ..scoring import normalize_doi
 from ..log_redaction import reraise_redacted
 from ..pacing import check_wait, paced
@@ -148,6 +149,9 @@ def _normalize_record(item: dict) -> dict:
     }
 
 
+_RECORD_KEYS = ("id", "doi", "display_name", "title")
+
+
 class OpenAlexClient:
     """Async OpenAlex REST client."""
 
@@ -236,13 +240,7 @@ class OpenAlexClient:
                 response.raise_for_status()
             except httpx.HTTPStatusError as _err:
                 reraise_redacted(_err)
-        try:
-            payload = response.json()
-        except ValueError:
-            return None
-        if not isinstance(payload, dict):
-            return None
-        return _normalize_record(payload)
+        return _normalize_record(record_object(json_object(response, "openalex"), "openalex", _RECORD_KEYS))
 
     async def search_by_work_id(self, openalex_id: str) -> dict | None:
         if not self._enabled:
@@ -258,11 +256,7 @@ class OpenAlexClient:
                 response.raise_for_status()
             except httpx.HTTPStatusError as _err:
                 reraise_redacted(_err)
-        try:
-            payload = response.json()
-        except ValueError:
-            return None
-        return _normalize_record(payload)
+        return _normalize_record(record_object(json_object(response, "openalex"), "openalex", _RECORD_KEYS))
 
     async def search_by_metadata(
         self,
@@ -293,12 +287,8 @@ class OpenAlexClient:
                 response.raise_for_status()
             except httpx.HTTPStatusError as _err:
                 reraise_redacted(_err)
-        try:
-            payload = response.json()
-        except ValueError:
-            return []
-        items = payload.get("results") or []
-        return [_normalize_record(it) for it in items if isinstance(it, dict)]
+        items = record_list(json_object(response, "openalex").get("results"), "openalex")
+        return [_normalize_record(it) for it in items]
 
     async def aclose(self) -> None:
         await self._client.aclose()

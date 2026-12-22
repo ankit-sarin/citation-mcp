@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from .. import __version__
+from ._reply import json_object, record_list, record_object
 from ..scoring import normalize_doi
 from ..log_redaction import reraise_redacted
 from ..config import RateConfig
@@ -217,10 +218,7 @@ class CrossrefClient:
             response.raise_for_status()
         except httpx.HTTPStatusError as _err:
             reraise_redacted(_err)
-        payload = response.json()
-        message = payload.get("message")
-        if not isinstance(message, dict):
-            return None
+        message = record_object(json_object(response, "crossref").get("message"), "crossref", ("DOI", "title"))
         return _normalize_record(message)
 
     async def search_by_metadata(
@@ -251,10 +249,9 @@ class CrossrefClient:
             response.raise_for_status()
         except httpx.HTTPStatusError as _err:
             reraise_redacted(_err)
-        payload = response.json()
-        message = payload.get("message") or {}
-        items = message.get("items") or []
-        return [_normalize_record(item) for item in items if isinstance(item, dict)]
+        message = json_object(response, "crossref").get("message")
+        items = message.get("items") if isinstance(message, dict) else None
+        return [_normalize_record(item) for item in record_list(items, "crossref")]
 
     async def aclose(self) -> None:
         await self._client.aclose()

@@ -19,6 +19,7 @@ from xml.etree import ElementTree as ET
 import httpx
 
 from .. import __version__
+from ._reply import UnreadableReply
 from ..scoring import normalize_doi
 from ..log_redaction import reraise_redacted
 from ..pacing import check_start, check_wait
@@ -134,7 +135,9 @@ def _parse_feed(xml_bytes: bytes) -> list[dict]:
         root = ET.fromstring(xml_bytes)
     except ET.ParseError as e:
         logger.warning("arXiv XML parse failed: %s", e)
-        return []
+        raise UnreadableReply("arxiv", "not valid XML") from None
+    if root.tag != _atom("feed"):
+        raise UnreadableReply("arxiv", "not an Atom feed")
     out: list[dict] = []
     for entry in root.findall(_atom("entry")):
         # arXiv returns a synthetic empty entry with an error <title> on miss;

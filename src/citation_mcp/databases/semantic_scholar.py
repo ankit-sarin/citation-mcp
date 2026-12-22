@@ -17,7 +17,8 @@ from typing import Any
 
 import httpx
 
-from ..scoring import normalize_doi
+from ._reply import json_object, record_list, record_object
+from ..scoring import clean_pmid, normalize_doi
 from ..log_redaction import reraise_redacted
 from ..config import RateConfig
 from ..pacing import RatePacer, check_wait, paced
@@ -183,12 +184,7 @@ class SemanticScholarClient:
                 response.raise_for_status()
             except httpx.HTTPStatusError as _err:
                 reraise_redacted(_err)
-        try:
-            payload = response.json()
-        except ValueError:
-            return None
-        if not isinstance(payload, dict):
-            return None
+        payload = record_object(json_object(response, "semantic_scholar"), "semantic_scholar", ("paperId", "title"))
         return _normalize_record(payload)
 
     async def search_by_doi(self, doi: str) -> dict | None:
@@ -204,8 +200,8 @@ class SemanticScholarClient:
         return await self._get_paper(f"/paper/{pid}")
 
     async def search_by_pmid(self, pmid: str) -> dict | None:
-        pmid_s = str(pmid).strip().lstrip("0") or "0"
-        if not pmid_s.isdigit():
+        pmid_s = clean_pmid(pmid)
+        if pmid_s is None:
             return None
         return await self._get_paper(f"/paper/PMID:{pmid_s}")
 
@@ -233,12 +229,11 @@ class SemanticScholarClient:
                 response.raise_for_status()
             except httpx.HTTPStatusError as _err:
                 reraise_redacted(_err)
-        try:
-            payload = response.json()
-        except ValueError:
+        payload = json_object(response, "semantic_scholar")
+        # A search with no result may leave ``data`` out; ``total`` then says 0.
+        if "data" not in payload and payload.get("total") == 0:
             return []
-        data = payload.get("data") or []
-        return [_normalize_record(it) for it in data if isinstance(it, dict)]
+        return [_normalize_record(it) for it in record_list(payload.get("data"), "semantic_scholar")]
 
     async def aclose(self) -> None:
         await self._client.aclose()

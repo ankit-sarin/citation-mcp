@@ -35,6 +35,7 @@ from .databases.semantic_scholar import SemanticScholarClient
 from .scoring import (
     SAME_WORK_TITLE_FLOOR,
     _title_similarity,
+    clean_pmid,
     merge_canonical_records,
     normalize_author_surname,
     normalize_doi,
@@ -75,6 +76,16 @@ class AppContext:
 def _budget_warning(db_name: str) -> dict:
     """v1.0.5 (C4): the warning a database gets when the call's time budget ran out."""
     return {"source": db_name, "level": "warning", "message": f"{db_name} skipped: rate budget exhausted"}
+
+
+def _disabled_warning(db_name: str) -> dict:
+    """v1.1.0: a database that is switched off is reported, not left out in silence."""
+    return {"source": db_name, "level": "warning", "message": f"{db_name} not queried: it is disabled (no API key set)"}
+
+
+def _pmid_warning(pmid: Any) -> dict:
+    return {"source": "input", "level": "warning",
+            "message": f"the PMID {str(pmid)[:40]!r} could not be read as a PMID and was not used"}
 
 
 @dataclass
@@ -440,14 +451,28 @@ async def _verify_citation(
             cached["warnings"] = warnings
             return cached
 
+    original_input = input_citation
     first_author = _first_author_str(input_citation)
     warnings: list[dict] = []
+    databases_queried: list[str] = []
+    databases_failed: list[str] = []
+
+    # v1.1.0: "PMID: 123" is used as 123; a PMID that cannot be read is dropped, with a warning.
+    if input_citation.get("pmid"):
+        pmid = clean_pmid(input_citation["pmid"])
+        input_citation = {**input_citation, "pmid": pmid}
+        if pmid is None:
+            warnings.append(_pmid_warning(original_input["pmid"]))
 
     clients: dict[str, Any] = {"crossref": crossref}
     if pubmed is not None:
         clients["pubmed"] = pubmed
-    if openalex is not None and getattr(openalex, "enabled", True):
-        clients["openalex"] = openalex
+    if openalex is not None:
+        if getattr(openalex, "enabled", True):
+            clients["openalex"] = openalex
+        else:
+            databases_failed.append("openalex")
+            warnings.append(_disabled_warning("openalex"))
     if semantic_scholar is not None:
         clients["semantic_scholar"] = semantic_scholar
     # Phase 1.B.1: arXiv is opt-in. Only consult arXiv when the input carries
@@ -463,8 +488,6 @@ async def _verify_citation(
     ]
     results = await asyncio.gather(*tasks, return_exceptions=False)
 
-    databases_queried: list[str] = []
-    databases_failed: list[str] = []
     matched_by_db: dict[str, dict] = {}
     per_db_score: dict[str, dict] = {}
     rejected_scores: list[dict] = []
@@ -528,7 +551,7 @@ async def _verify_citation(
             "databases_confirmed": [],
             "databases_queried": sorted(databases_queried),
             "databases_failed": sorted(databases_failed),
-            "canonical": _empty_canonical_from_input(input_citation),
+            "canonical": _empty_canonical_from_input(original_input),
             "discrepancies": [],
             "requires_review": False,
             "warnings": warnings,
@@ -706,7 +729,7 @@ def _resolve_cache_key(from_type: str, identifier: str) -> str:
     if from_type == "doi":
         norm = normalize_doi(norm)
     elif from_type == "pmid":
-        norm = norm.lstrip("0") or "0"
+        norm = clean_pmid(norm) or norm
     elif from_type == "openalex":
         norm = (_extract_openalex_id(norm) or norm).upper()
     else:
@@ -799,6 +822,8 @@ async def _resolve_identifier(
     resolved[from_type] = identifier
     if from_type == "doi":
         resolved["doi"] = normalize_doi(identifier)
+    elif from_type == "pmid":
+        resolved["pmid"] = clean_pmid(identifier) or identifier
 
     databases_queried: list[str] = []
     databases_failed: list[str] = []
@@ -829,10 +854,19 @@ async def _resolve_identifier(
         except Exception as e:  # noqa: BLE001 — v1.0.5 (CM-108D): one database never fails the call
             # CancelledError is a BaseException and still propagates.
             databases_failed.append(db_name)
+            detail = f"{type(e).__name__}: {redact_query_string_in_text(str(e))}"
+            warnings.append({"source": db_name, "level": "error", "message": f"{db_name} request failed: {detail}"})
             logger.warning("resolveIdentifier: %s failed: %s", db_name,
                            redact_query_string_in_text(str(e)))
             return
         _merge_ids(resolved, _ids_from_record(rec))
+
+    openalex_on = openalex is not None and openalex.enabled
+    if openalex is not None and not openalex_on:
+        databases_failed.append("openalex")
+        warnings.append(_disabled_warning("openalex"))
+    if from_type == "pmid" and clean_pmid(identifier) is None:
+        warnings.append(_pmid_warning(identifier))
 
     tasks: list[Awaitable[None]] = []
     # Phase 1.B.1: arXiv is queried for from_type='arxiv' only. For all other
@@ -841,7 +875,7 @@ async def _resolve_identifier(
         tasks.append(_query("crossref", crossref.search_by_doi(identifier)))
         if pubmed is not None:
             tasks.append(_query("pubmed", pubmed.search_by_doi(identifier)))
-        if openalex is not None and openalex.enabled:
+        if openalex_on:
             tasks.append(_query("openalex", openalex.search_by_doi(identifier)))
         if semantic_scholar is not None:
             tasks.append(_query("semantic_scholar", semantic_scholar.search_by_doi(identifier)))
@@ -854,7 +888,7 @@ async def _resolve_identifier(
         if arxiv is not None:
             tasks.append(_query("arxiv", arxiv.search_by_arxiv_id(identifier)))
     elif from_type == "openalex":
-        if openalex is not None and openalex.enabled:
+        if openalex_on:
             tasks.append(_query("openalex", openalex.search_by_work_id(identifier)))
     elif from_type == "semantic_scholar":
         if semantic_scholar is not None:
@@ -866,7 +900,7 @@ async def _resolve_identifier(
     # fill the openalex_id, and PubMed by DOI to fill PMID. One extra round.
     if from_type != "doi" and resolved.get("doi"):
         followup: list[Awaitable[None]] = []
-        if openalex is not None and openalex.enabled and not resolved.get("openalex"):
+        if openalex_on and not resolved.get("openalex"):
             followup.append(_query("openalex", openalex.search_by_doi(resolved["doi"])))
         if pubmed is not None and not resolved.get("pmid"):
             followup.append(_query("pubmed", pubmed.search_by_doi(resolved["doi"])))

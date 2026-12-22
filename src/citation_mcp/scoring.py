@@ -226,10 +226,28 @@ def _normalize_arxiv(arxiv_id: str) -> str:
     return s.strip()
 
 
+_PMID_RE = re.compile(
+    r"^(?:https?://(?:www\.)?(?:pubmed\.ncbi\.nlm\.nih\.gov|ncbi\.nlm\.nih\.gov/pubmed)/|(?:pubmed|pmid)\s*(?:id)?\s*[:#]?\s*)?"
+    r"0*([1-9][0-9]{0,8})/?$",
+    re.IGNORECASE,
+)
+
+
+def clean_pmid(pmid: Any) -> str | None:
+    """The digits of a PMID given bare, with a prefix ("PMID: 123") or as a PubMed URL.
+
+    None when it cannot be read as a PMID (v1.1.0).
+    """
+    if pmid is None or isinstance(pmid, bool):
+        return None
+    m = _PMID_RE.match(str(pmid).strip())
+    return m.group(1) if m else None
+
+
 def _normalize_pmid(pmid: str | int) -> str:
     if pmid is None:
         return ""
-    return str(pmid).strip().lstrip("0") or "0"
+    return clean_pmid(pmid) or str(pmid).strip().lstrip("0") or "0"
 
 
 def _normalize_simple_id(val: str) -> str:

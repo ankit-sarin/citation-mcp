@@ -28,7 +28,8 @@ from xml.etree import ElementTree as ET
 import httpx
 
 from .. import __version__
-from ..scoring import normalize_doi
+from ._reply import UnreadableReply, json_object
+from ..scoring import clean_pmid, normalize_doi
 from ..log_redaction import reraise_redacted
 from ..config import RateConfig
 from ..pacing import RatePacer, check_wait, paced
@@ -216,22 +217,27 @@ def _parse_pubmed_article(node: ET.Element) -> dict | None:
     }
 
 
-def _parse_pubmed_article_set(xml_bytes: bytes) -> list[dict]:
+def _parse_pubmed_article_set(xml_bytes: bytes, one_record: bool = False) -> list[dict]:
+    """The articles in an efetch reply. With ``one_record`` (a lookup by PMID), a record that
+    exists but is of a kind this client does not read, such as a book, raises UnreadableReply."""
     try:
         root = ET.fromstring(xml_bytes)
     except ET.ParseError as e:
         logger.warning("PubMed XML parse failed: %s", e)
-        return []
+        raise UnreadableReply("pubmed", "not valid XML") from None
     if root.tag != "PubmedArticleSet":
         if root.tag == "PubmedArticle":
             parsed = _parse_pubmed_article(root)
             return [parsed] if parsed else []
-        return []
+        # For example <eFetchResult><ERROR>…</ERROR></eFetchResult>.
+        raise UnreadableReply("pubmed", "an error document instead of articles")
     out: list[dict] = []
     for article in root.findall("PubmedArticle"):
         parsed = _parse_pubmed_article(article)
         if parsed is not None:
             out.append(parsed)
+    if one_record and not out and len(root):
+        raise UnreadableReply("pubmed", "a record type that is not a journal article")
     return out
 
 
@@ -315,14 +321,12 @@ class PubMedClient:
                 response.raise_for_status()
             except httpx.HTTPStatusError as _err:
                 reraise_redacted(_err)
-        try:
-            payload = response.json()
-        except ValueError:
-            return []
-        idlist = (payload.get("esearchresult") or {}).get("idlist") or []
-        return [str(x) for x in idlist if x]
+        result = json_object(response, "pubmed").get("esearchresult")
+        if not isinstance(result, dict) or result.get("ERROR") or not isinstance(result.get("idlist"), list):
+            raise UnreadableReply("pubmed", "a search error or no ID list")
+        return [str(x) for x in result["idlist"] if x]
 
-    async def _efetch_pmids(self, pmids: list[str]) -> list[dict]:
+    async def _efetch_pmids(self, pmids: list[str], one_record: bool = False) -> list[dict]:
         if not pmids:
             return []
         response = await self._request(
@@ -336,14 +340,14 @@ class PubMedClient:
                 response.raise_for_status()
             except httpx.HTTPStatusError as _err:
                 reraise_redacted(_err)
-        return _parse_pubmed_article_set(response.content)
+        return _parse_pubmed_article_set(response.content, one_record)
 
     async def search_by_pmid(self, pmid: str) -> dict | None:
         """efetch on PMID → normalized record, or None on miss."""
-        pmid_s = str(pmid).strip().lstrip("0") or "0"
-        if not pmid_s.isdigit():
+        pmid_s = clean_pmid(pmid)
+        if pmid_s is None:
             return None
-        records = await self._efetch_pmids([pmid_s])
+        records = await self._efetch_pmids([pmid_s], one_record=True)
         return records[0] if records else None
 
     async def search_by_doi(self, doi: str) -> dict | None:
