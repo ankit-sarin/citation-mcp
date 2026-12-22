@@ -283,3 +283,50 @@ def test_15_control_powers_stay_apart():
 @pytest.mark.parametrize("a,b", [("Comment on: {}", "Discussion of: {}"), ("Comment on: {}", "Editorial: {}"), ("Discussion of: {}", "Editorial: {}")])
 def test_16_two_kinds_of_notice(a, b):
     both_ways(a.format(T), b.format(T), "review")
+
+
+# --- 17 to 20: the check of the second fixes -----------------------------------------------------------
+
+
+@pytest.mark.parametrize("a,b", [
+    ("Atropine 0.01% eye drops for myopia control in children", "Atropine 0.1% eye drops for myopia control in children"),
+    ("Atropine 0,05% eye drops for myopia control in children", "Atropine 0.5% eye drops for myopia control in children"),
+    ("Redefining significance: why P < 0.05 is not enough", "Redefining significance: why P < 0.005 is not enough"),
+    ("Adult reference values at 1.05 mg of dexmedetomidine", "Adult reference values at 1.5 mg of dexmedetomidine"),
+    ("First- and second-trimester screening for Down syndrome in twins", "First-trimester screening for Down syndrome in twins"),
+    ("Costs of first and second generation antipsychotics in schizophrenia", "Costs of first generation antipsychotics in schizophrenia"),
+    ("Report of the twenty-second meeting of the surgical society", "Report of the twentieth meeting of the surgical society"),
+    ("Glycogen storage disease V in children of the Netherlands", "Glycogen storage disease in children of the Netherlands"),
+    ("Dipeptidyl peptidase IV activity in the serum of patients with colorectal cancer", "Dipeptidyl peptidase activity in the serum of patients with colorectal cancer"),
+    ("Protein kinase C eta in metastatic colorectal cancer of adults", "Protein kinase C in metastatic colorectal cancer of adults")])
+async def test_17_19_20_numbers_and_letters_that_were_missed(cache, a, b):
+    both_ways(a, b, "review")
+    r = await World([dict(A, title=b)]).verify(cite(A, title=a, doi=A["doi"]), cache)
+    assert r["requires_review"] is True
+
+
+@pytest.mark.parametrize("a,b", [
+    ("Laparoscopic v open resection of the colon in adults", "Laparoscopic versus open resection of the colon in adults"),
+    ("IV iron before elective resection of the colon and rectum in anaemic adults: a randomised controlled trial", "Intravenous iron before elective resection of the colon and rectum in anaemic adults: a randomised controlled trial"),
+    ("Atropine 0,05% eye drops for myopia", "Atropine 0.05% eye drops for myopia"), ("A 30-second chair stand test", "A 30 second chair stand test")])
+def test_19_control_one_title_written_twice(a, b):
+    both_ways(a, b, "agree")
+
+
+@pytest.mark.parametrize("first,second", [
+    ("Laparoscopic surgery for colon cancer", "Laparoscopic surgery for rectal cancer"), ("Hernia repair in men", "Hernia repair in women"),
+    ("Apolipoprotein A-I and plasma triglycerides in men", "Apolipoprotein A-IV and plasma triglycerides in men"),
+    ("Management of diverticulitis", "Management of appendicitis"), ("Statins in primary prevention of stroke", "Aspirin in primary prevention of stroke")])
+@pytest.mark.parametrize("kind", ["pmid", "arxiv_id"])
+async def test_18_title_and_second_identifier_of_one_paper_with_the_doi_of_another(cache, first, second, kind):
+    one, two = dict(A, title=first, pmid=None, arxiv=None), dict(NO_DOI, title=second, pmid="77777777", arxiv="2107.00007", s2="s27", oa="W7")
+    held = {"crossref": [one], "pubmed": [two]} if kind == "pmid" else {"crossref": [one], "arxiv": [dict(two, doi=None)]}
+    r = await PerDatabase(held).verify(cite(two, doi=A["doi"], **{kind: two["pmid" if kind == "pmid" else "arxiv"]}), cache)
+    assert (r["verified"], r["match_quality"]) == (False, "conflict")
+
+
+@pytest.mark.parametrize("a,b,expected", [
+    ("Surgery for anaemia", "Surgery for anemia", False), ("Use of sulphate", "Use of sulfate", False), ("A trial of iron", "Trials of iron", False),
+    ("Colon cancer", "Colon cancer: a review", False), ("Hernia in men", "Hernia in women", True), ("Hypertension", "Hypotension", True)])
+def test_18_different_words(a, b, expected):
+    assert input_check._different_words(a, b) is input_check._different_words(b, a) is expected

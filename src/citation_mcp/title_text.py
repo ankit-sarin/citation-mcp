@@ -129,7 +129,7 @@ def split_notice(title: str) -> tuple[str, str | None]:
     return (text, ", ".join(kinds)) if kinds else (title, None)
 
 
-_LINKING_WORDS = frozenset("a an the to of on for in by from regarding article".split())
+LINKING_WORDS = frozenset("a an the to of on for in by from regarding article".split())
 
 
 def notice_beside(title: str, other: str) -> str | None:
@@ -140,7 +140,7 @@ def notice_beside(title: str, other: str) -> str | None:
     if kind is None or kind == split_notice(other)[1]:
         return None
     mine, left, theirs = (Counter(w.rstrip("s") for w in re.findall(r"\w+", clean_title_text(split_mark(t)[0]).lower())) for t in (title, rest, other))
-    return kind if any(w not in _LINKING_WORDS for w in (mine - left) & (mine - theirs)) else None
+    return kind if any(w not in LINKING_WORDS for w in (mine - left) & (mine - theirs)) else None
 
 
 # PubMed publication types and OpenAlex work types of a notice about another publication. A

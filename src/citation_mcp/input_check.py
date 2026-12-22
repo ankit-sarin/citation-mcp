@@ -10,20 +10,21 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable
 
+from rapidfuzz.distance import OSA
+
 from .scoring import (
     _author_to_string,
     _normalize_arxiv,
     _normalize_pmid,
-    _title_similarity,
     journals_match,
     normalize_author_surname,
     normalize_doi,
     normalize_journal,
-    normalize_title,
     title_numbers_differ,
+    work_title,
 )
-from .title_rule import AGREE, AGREE_SIMILARITY, CONFLICT, REVIEW as TITLE_REVIEW, best_title, title_differences
-from .title_text import notice_beside, split_notice
+from .title_rule import AGREE, CONFLICT, REVIEW as TITLE_REVIEW, best_title, title_differences, title_verdict
+from .title_text import LINKING_WORDS, notice_beside, split_notice
 
 IDENTIFIERS = ("doi", "pmid", "arxiv_id")
 # arXiv, bioRxiv and medRxiv, Research Square, Preprints.org, SSRN, OSF.
@@ -105,19 +106,31 @@ def is_preprint_doi(value: Any) -> bool:
     return bool(_PREPRINT_DOI_RE.match(identifier_key("doi", value)))
 
 
+def _one_spelling(a: str, b: str) -> bool:
+    """"anaemia" and "anemia", "sulphate" and "sulfate", "trial" and "trials"; not "men" and "women"."""
+    a, b = (re.sub("[ao]e", "e", w).replace("ph", "f") for w in (a, b))
+    return a == b or min(len(a), len(b)) >= 4 and OSA.distance(a, b) <= 1
+
+
+def _different_words(a: str, b: str) -> bool:
+    """Each title has a word that the other lacks in every spelling."""
+    x, y = ([w for w in work_title(t).split() if w not in LINKING_WORDS] for t in (a, b))
+    left = [w for w in x if not any(_one_spelling(w, v) for v in y)]
+    right = [w for w in y if not any(_one_spelling(w, v) for v in x)]
+    return bool(left and right) and not _one_spelling("".join(left), "".join(right))
+
+
 def clearly_two_works(record: dict, records: list[dict]) -> bool:
     """True when the titles show that ``record`` is not the work of ``records``: only one side is a
-    notice, the numbers differ, or each title has at least two words that the other lacks. A title
-    without its subtitle, or spelled differently, shows nothing of the kind."""
+    notice, a number differs, or each title has a word that the other lacks. A title without its
+    subtitle, or spelled differently, shows nothing of the kind."""
     titles = [r["title"] for r in records if r.get("title")]
     if all(only_one_is_a_notice(r, record) for r in records):
         return True
-    if not record.get("title") or not titles:
+    title = record.get("title")
+    if not title or not titles:
         return False
-    words = set(normalize_title(record["title"]).split())
-    return all(title_numbers_differ(record["title"], t) or (
-        len(words - (theirs := set(normalize_title(t).split()))) > 1 and len(theirs - words) > 1
-        and _title_similarity(record["title"], t) < AGREE_SIMILARITY) for t in titles)
+    return all(title_numbers_differ(title, t) or title_verdict(title, t) != AGREE and _different_words(title, t) for t in titles)
 
 
 def another_work(record: dict, kept: Iterable[dict]) -> bool:

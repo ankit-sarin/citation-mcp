@@ -347,7 +347,7 @@ _ROMAN_RE = re.compile(r"(x{0,3})(ix|iv|v?i{0,3})[a-c]?")
 _UNSURE = {"v": "5", "x": "10", "iv": "4"}
 _NOT_ROMAN = frozenset(("via", "vic"))
 _COUNTED = frozenset("part factor type phase stage grade class chapter volume vol section group level book zone nerve complex collagen angiotensin".split())
-_NUMBER_OR_WORD_RE = re.compile(r"\d+(?:[.·]\d+)?|[a-z]+")
+_NUMBER_OR_WORD_RE = re.compile(r"\d+(?:[.·]\d+)?|(?<!\w)[.·]\d+|[a-z]+")
 
 
 def _roman(word: str) -> int | None:
@@ -361,16 +361,17 @@ def _read_numbers(title: str | None) -> list[tuple[str, bool]]:
     """The numbers in a title in order, and whether each certainly is one: digits, Roman numerals
     to 39 (also "IIIa"), and number words and ordinals."""
     text = spell_greek(_nfkd_fold(clean_title_text(split_mark(title or "")[0])).lower())
+    text = re.sub(r"(?<=\d),(?=0\d)", ".", text)  # "0,05"
     numbers: list[tuple[str, bool]] = []
-    before, tens = "", False
+    before, last, tens = "", "", False
     for word in _NUMBER_OR_WORD_RE.findall(text):
         value: Any = None
         sure = True
         counting = before in _NUMBER_WORDS or before[:1].isdigit()
-        if word[0].isdigit():
+        if word[-1].isdigit():
             whole, dot, part = word.replace("·", ".").partition(".")
             value = (whole.lstrip("0") or ("" if part.strip("0") else "0")) + (dot + part if part.strip("0") else "")
-        elif word == "second" and counting:
+        elif word == "second" and counting and last == before and not tens:
             pass  # "30-second"
         elif word in _NUMBER_WORDS:
             value = _NUMBER_WORDS[word]
@@ -386,6 +387,7 @@ def _read_numbers(title: str | None) -> list[tuple[str, bool]]:
             value = _roman(word)
         if value is not None:
             numbers.append((str(value), sure))
+        last = word
         if word not in ("and", "or", "to"):
             before, tens = word, word in _TENS
     return numbers
@@ -401,17 +403,21 @@ def _numbers_of_both(a: str | None, b: str | None) -> tuple[list[str], list[str]
     has its value, or another unsure numeral, too many: "A-IV" beside "A-V", "peptidase IV" beside
     "peptidase 4", but not "laparoscopic v open" beside "laparoscopic versus open"."""
     x, y = _read_numbers(a), _read_numbers(b)
+    words_a, words_b = Counter(work_title(a).split()), Counter(work_title(b).split())
 
-    def read(mine: list[tuple[str, bool]], other: list[tuple[str, bool]]) -> list[str]:
+    def read(mine: list[tuple[str, bool]], other: list[tuple[str, bool]], here: Counter, there: Counter) -> list[str]:
         extra = Counter(v for v, sure in other if sure) - Counter(v for v, sure in mine if sure)
         unsure = Counter(v for v, sure in other if not sure) - Counter(v for v, sure in mine if not sure)
-        return [v for v, sure in mine if sure or unsure or extra[v]]
-    return read(x, y), read(y, x)
+        # Nothing stands in its place in the other title, so it is not "versus" or "times".
+        alone = {_UNSURE[w] for w in here - there if w in _UNSURE} if not there - here else set()
+        return [v for v, sure in mine if sure or unsure or extra[v] or v in alone]
+    return read(x, y, words_a, words_b), read(y, x, words_b, words_a)
 
 
 def _split_decimals(numbers: list[str]) -> list[str]:
-    """"4.5" as 4 and 5, so that a decimal comma or a lost point makes no difference."""
-    return [n if "." not in n else part.lstrip("0") for n in numbers for part in n.split(".") if part.strip("0") or "." not in n]
+    """"4.5" as 4 and 5, so that a decimal comma or a lost point makes no difference. The digits
+    after the point stay as written: 0.01 is not 0.1."""
+    return [part for n in numbers for part in n.split(".") if part]
 
 
 def _join_thousands(numbers: list[str], title: str | None) -> list[str]:
@@ -468,9 +474,14 @@ def title_numbers_differ(a: str | None, b: str | None) -> bool:
 
 def one_more_number(a: str | None, b: str | None) -> bool:
     """True when only one of two titles has a number or a Greek letter that the other lacks."""
-    x, y = _greek(a), _greek(b)
-    missing = [(w, b) for w in (Counter(x) - Counter(y))] + [(w, a) for w in (Counter(y) - Counter(x))]
-    return _compare_numbers(a, b) != "same" or any(w not in _WEAK_GREEK and w not in _joined(other) for w, other in missing)
+    def glued(letter: str, mine: str | None, other: str | None) -> bool:
+        """The other title has the letter written as one word with its neighbour: "PKCeta"."""
+        words, text = work_title(mine).split(), _joined(other)
+        return any(w == letter and (i and words[i - 1] + w in text or i + 1 < len(words) and w + words[i + 1] in text)
+                   for i, w in enumerate(words))
+    x, y = Counter(_greek(a)), Counter(_greek(b))
+    missing = [(w, a, b) for w in x - y] + [(w, b, a) for w in y - x]
+    return _compare_numbers(a, b) != "same" or any(w not in _WEAK_GREEK and not glued(w, mine, other) for w, mine, other in missing)
 
 
 def subtitle_allowance(title_a: str | None, title_b: str | None) -> bool:
