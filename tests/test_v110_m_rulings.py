@@ -67,6 +67,84 @@ async def test_r1_the_doi_of_another_edition_needs_review(cache):
     assert (r["verified"], r["requires_review"], r["input_check"]["status"]) == (True, True, "review")
 
 
+# --- R2: notices and marks ---------------------------------------------------------------------
+
+NOTICES = ["Correction to: {}", 'Corrigendum to "{}" [Sci Total Environ. 914 (2024) 169892].', "Author Correction: {}", "Erratum: {}",
+           "Erratum to: {}", "Comment on: {}", "Comment on '{}'", "Invited commentary: {}", "Reply to: {}", "{}-Reply", "{}: Reply",
+           "In Reply: {}", "Authors' reply: {}", "Retraction notice to \"{}\"", "Retraction Note: {}", "Statement of Retraction: {}",
+           "Editorial Expression of Concern: {}", "Re: {}", "{} [Response to Letter]", "Letter to the editor regarding: {}", "{}: Erratum"]
+
+
+@pytest.mark.parametrize("form", NOTICES)
+def test_r2_a_notice_and_its_original_go_to_review(form):
+    both_ways(X, form.format(X), "review")
+    both_ways("Lanreotide preparations", form.format("Lanreotide preparations"), "review")  # two words
+    both_ways(form.format(X), form.format(X) + ".", "agree")  # the notice itself, cited as such
+    both_ways(form.format("Hernia repair in the young adult"), X, "conflict")
+
+
+@pytest.mark.parametrize("title", ["Response to chemotherapy in rectal cancer", "Correction of hallux valgus deformity in adults",
+                                   "Removed organs: a history of display", "Reply speed in surgical teams: a trial"])
+def test_r2_control_ordinary_titles(title):
+    both_ways(title, title + ".", "agree")
+
+
+@pytest.mark.parametrize("notice", ["Correction to: {}", "Comment on: {}", "{}-Reply"])
+async def test_r2_the_doi_of_a_notice_with_the_original_title(cache, notice):
+    held = dict(A, title=notice.format(X))
+    r = await World([held]).verify({"doi": A["doi"], "title": X}, cache)
+    assert (r["verified"], r["requires_review"], r["input_check"]["status"]) == (True, True, "review")
+    assert "not the work with the supplied title" in messages(r)
+    r = await World([held]).verify({"title": X}, cache)
+    assert (r["verified"], r["requires_review"]) == (False, True)
+
+
+def typed(monkeypatch, pubmed_type=None, openalex_type=None):
+    pub, oa = _world.pubmed_item, _world.openalex_item
+    if pubmed_type:
+        monkeypatch.setattr(_world, "pubmed_item", lambda p: pub(p).replace(
+            "</Article>", "<PublicationTypeList><PublicationType>Journal Article</PublicationType>"
+            f"<PublicationType>{pubmed_type}</PublicationType></PublicationTypeList></Article>"))
+    if openalex_type:
+        monkeypatch.setattr(_world, "openalex_item", lambda p: {**oa(p), "type": openalex_type})
+
+
+@pytest.mark.parametrize("pubmed_type,openalex_type,kind", [
+    ("Published Erratum", None, "correction"), ("Retraction Notice", None, "retraction"), ("Retraction of Publication", None, "retraction"),
+    ("Expression of Concern", None, "expression of concern"), (None, "erratum", "correction"), (None, "retraction", "retraction")])
+async def test_r2_a_notice_with_the_very_same_title_is_known_by_its_type(cache, monkeypatch, pubmed_type, openalex_type, kind):
+    typed(monkeypatch, pubmed_type, openalex_type)
+    r = await World().verify(cite(A, doi=A["doi"]), cache)
+    assert (r["verified"], r["requires_review"], r["input_check"]["status"]) == (True, True, "review")
+    assert f"is a {kind}, not the work" in messages(r)
+
+
+async def test_r2_control_a_notice_is_not_merged_into_the_original(cache, monkeypatch):
+    original = World.crossref
+    notice = dict(A, doi="10.1000/err", pmid=None, title="Correction to: " + A["title"])
+    monkeypatch.setattr(World, "crossref", lambda self, path, q: original(World([notice]), path, q))
+    r = await World().verify(cite(A), cache)
+    assert r["verified"] is True and "crossref" not in r["databases_confirmed"] and r["canonical"]["doi"] == A["doi"]
+
+
+@pytest.mark.parametrize("other_type", ["Comment", "Letter", "Retracted Publication"])
+async def test_r2_control_other_types_do_not_matter(cache, monkeypatch, other_type):
+    typed(monkeypatch, other_type)
+    assert (await World().verify(cite(A, doi=A["doi"]), cache))["input_check"]["status"] == "agrees"
+
+
+@pytest.mark.parametrize("form,mark", [("RETRACTED: {}", "RETRACTED"), ("[Retracted] {}", "Retracted"), ("RETRACTED ARTICLE: {}", "RETRACTED ARTICLE"),
+                                       ("WITHDRAWN: {}", "WITHDRAWN"), ("{} (Retracted article. See vol. 3, pg 5, 2020)", "Retracted article")])
+async def test_r2_a_marked_title_is_the_work_itself_with_a_warning(cache, monkeypatch, form, mark):
+    both_ways("Lanreotide preparations", form.format("Lanreotide preparations"), "agree")
+    typed(monkeypatch, None, "retraction" if mark == "WITHDRAWN" else None)
+    held = dict(A, title=form.format(A["title"]))
+    for citation in (cite(A, doi=A["doi"]), cite(A)):
+        r = await World([held]).verify(citation, cache)
+        assert r["verified"] is True and r["match_quality"] == "high" and r["input_check"]["status"] == "agrees"
+        assert r["databases_confirmed"] == sorted(ALL_DBS) and messages(r).count(f'carries the mark "{mark}"') == 1
+
+
 # --- R4: notation ---------------------------------------------------------------------------------
 
 

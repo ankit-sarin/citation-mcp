@@ -51,6 +51,7 @@ from .scoring import (
     title_numbers_differ,
 )
 from .title_rule import best_title, title_verdict, usable_title
+from .title_text import split_mark
 
 logger = logging.getLogger("citation_mcp")
 
@@ -559,6 +560,8 @@ def _match_titles(citation: dict, by_title: dict[str, list[dict]], exclude: Call
                 continue
             score = score_bibliographic_match(wanted, record)
             verdict = title_verdict(wanted.get("title"), record.get("title"))
+            if verdict == title_rule.AGREE and input_check.is_notice_for(wanted.get("title"), [record]):
+                verdict = title_rule.REVIEW
             if score["match_quality"] != "none" and verdict == title_rule.AGREE:
                 accepted.append((score, record))
                 continue
@@ -595,6 +598,9 @@ def _merged(matched: dict[str, tuple[dict, dict]], best_db: str, warnings: list[
             "message": f"excluded_{db_name}_title_disagrees_with_best_match",
         })
     records = [record for _, record in kept.values()]
+    marks = dict.fromkeys(m for r in records if r.get("title") and (m := split_mark(r["title"])[1]))
+    for mark in marks:
+        warnings.append({"source": "input_check", "level": "warning", "message": f'the title on record carries the mark "{mark}"'})
     merge = merge_canonical_records(records)
     # If any DB's scorer capped the result, surface a warning.
     if best_score.get("match_quality") == "medium" and any(
@@ -805,6 +811,9 @@ async def _decide_by_identifier(
     best_db = next((n for n, r in held.items() if best and r.get("title") == best[2]), next(iter(held)))
     matched = {name: (score, record) for name, record in held.items()}
     verdict = best[0] if best else None
+    notice = input_check.is_notice_for(title, records) if best else None
+    if notice and verdict == title_rule.AGREE:
+        verdict = title_rule.REVIEW  # the title is that of the work the notice is about
 
     # The other supplied identifiers must not belong to a different work.
     clash: dict | None = None
@@ -866,6 +875,7 @@ async def _decide_by_identifier(
         check["status"] = input_check.REVIEW
         result["requires_review"] = True
         run.warnings.append({"source": "input_check", "level": "warning", "message":
+                             f"the record of the {_ID_NAMES[kind]} is a {notice}, not the work with the supplied title" if notice else
                              f"the supplied title or identifiers match the record of the {_ID_NAMES[kind]} only in part"})
     _note_missing(result, check, run)
     return {**result, "check": check}

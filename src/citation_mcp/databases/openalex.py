@@ -22,6 +22,7 @@ import httpx
 
 from ._reply import doi_path, json_object, record_list, record_object
 from ..scoring import normalize_doi
+from ..title_text import notice_from_types
 from ..log_redaction import reraise_redacted
 from ..pacing import check_wait, paced
 
@@ -145,6 +146,7 @@ def _normalize_record(item: dict) -> dict:
         "abstract": abstract,
         "citation_count": item.get("cited_by_count"),
         "type": item.get("type"),
+        "notice": notice_from_types([item.get("type") or ""], item.get("display_name") or item.get("title")),
         "source": "openalex",
     }
 

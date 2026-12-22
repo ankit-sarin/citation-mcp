@@ -14,7 +14,7 @@ from typing import Any
 
 from rapidfuzz import fuzz
 
-from .title_text import GREEK_NAMES, clean_title_text, spell_greek
+from .title_text import GREEK_NAMES, clean_title_text, spell_greek, split_mark
 
 # ---------------------------------------------------------------------------
 # Journal abbreviation lookup (ISO 4 ↔ full name)
@@ -303,9 +303,14 @@ _DEFAULT_WEIGHTS = {
 }
 
 
+def work_title(title: str | None) -> str:
+    """The normalised title of the work itself, without a mark such as "RETRACTED:" (v1.1.0)."""
+    return normalize_title(split_mark(title)[0]) if title else ""
+
+
 def _title_similarity(input_title: str, candidate_title: str) -> float:
-    a = normalize_title(input_title)
-    b = normalize_title(candidate_title)
+    a = work_title(input_title)
+    b = work_title(candidate_title)
     if not a or not b:
         return 0.0
     return fuzz.token_sort_ratio(a, b) / 100.0
@@ -335,7 +340,7 @@ _NUMBER_WORDS = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6"
 
 def _telling_words(title: str | None) -> tuple[set[str], set[str]]:
     """The numbers in a title (digits, Roman numerals and number words) and its Greek letters."""
-    words = re.findall(r"\d+|[a-z]+", normalize_title(title or ""))
+    words = re.findall(r"\d+|[a-z]+", work_title(title))
     return ({_NUMBER_WORDS.get(w) or w.lstrip("0") or "0" for w in words if w.isdigit() or w in _NUMBER_WORDS},
             {w for w in words if w in GREEK_NAMES})
 
@@ -361,8 +366,8 @@ def subtitle_allowance(title_a: str | None, title_b: str | None) -> bool:
     if not title_a or not title_b:
         return False
     for x, y in ((title_a, title_b), (title_b, title_a)):
-        main = normalize_title(_title_main_part(x))
-        whole = normalize_title(y)
+        main = normalize_title(_title_main_part(split_mark(x)[0]))
+        whole = work_title(y)
         if main and len(main.split()) >= SUBTITLE_MIN_MAIN_WORDS and main == whole:
             return True
     return False

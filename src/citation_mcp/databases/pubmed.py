@@ -30,6 +30,7 @@ import httpx
 from .. import __version__
 from ._reply import UnreadableReply, json_object
 from ..scoring import clean_pmid, normalize_doi
+from ..title_text import notice_from_types
 from ..log_redaction import reraise_redacted
 from ..config import RateConfig
 from ..pacing import RatePacer, check_wait, paced
@@ -184,8 +185,10 @@ def _parse_pubmed_article(node: ET.Element) -> dict | None:
     authors = _parse_authors(article)
 
     pub_type = "journal-article"
+    types: list[str] = []
     ptl = article.find("PublicationTypeList")
     if ptl is not None:
+        types = [_text(t) or "" for t in ptl.findall("PublicationType")]
         first_pt = ptl.find("PublicationType")
         if first_pt is not None and first_pt.text:
             pub_type = first_pt.text.strip().lower().replace(" ", "-")
@@ -213,6 +216,7 @@ def _parse_pubmed_article(node: ET.Element) -> dict | None:
         "pages": pages,
         "abstract": abstract,
         "type": pub_type,
+        "notice": notice_from_types(types, title),
         "source": "pubmed",
     }
 

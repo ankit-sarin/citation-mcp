@@ -20,7 +20,8 @@ from .scoring import (
     normalize_journal,
     title_numbers_differ,
 )
-from .title_rule import AGREE, CONFLICT, best_title, title_differences
+from .title_rule import AGREE, CONFLICT, REVIEW as TITLE_REVIEW, best_title, title_differences
+from .title_text import split_notice
 
 IDENTIFIERS = ("doi", "pmid", "arxiv_id")
 # arXiv, bioRxiv and medRxiv, Research Square, Preprints.org, SSRN, OSF.
@@ -50,14 +51,34 @@ def values_held(records: Iterable[dict], kind: str) -> set[str]:
     return {key for r in records if (key := identifier_key(kind, r.get(kind)))}
 
 
+def notice_of(record: dict) -> str | None:
+    """"correction", "comment", "reply" ... when the record is a notice about another work, by the
+    database's own type or by its title (CM-112C R2)."""
+    return record.get("notice") or (split_notice(record["title"])[1] if record.get("title") else None)
+
+
+def is_notice_for(title: Any, records: Iterable[dict]) -> str | None:
+    """The kind of notice ``records`` describe when ``title`` is not itself that of a notice."""
+    if not isinstance(title, str) or split_notice(title)[1]:
+        return None
+    return next((kind for r in records if (kind := notice_of(r))), None)
+
+
 def contradicts(record: dict, records: Iterable[dict]) -> bool:
-    """True when ``record`` has a DOI or PMID and ``records`` hold only other ones, or when the
-    numbers in the titles show another part or edition."""
+    """True when ``record`` has a DOI or PMID and ``records`` hold only other ones, or, when no
+    identifier links them, when only one side is a notice or the numbers in the titles show
+    another part or edition."""
     records = list(records)
+    linked = False
     for kind in ("doi", "pmid"):
         own, held = identifier_key(kind, record.get(kind)), values_held(records, kind)
         if own and held and own not in held:
             return True
+        linked = linked or own in held
+    if linked:
+        return False
+    if records and all(notice_of(r) != notice_of(record) for r in records):
+        return True
     titles = [r["title"] for r in records if r.get("title")]
     return bool(record.get("title") and titles) and all(title_numbers_differ(record["title"], t) for t in titles)
 
@@ -73,14 +94,17 @@ def same_work(records: list[dict], other: dict, other_kind: str) -> str:
     The same DOI settles it. Otherwise the records must not already hold a different value of
     the second identifier or a different DOI, and the titles decide.
     """
+    best = best_title(other.get("title"), [r.get("title") for r in records])
+    verdict = best[0] if best else TITLE_REVIEW
+    if verdict == AGREE and notice_of(other) != notice_of(records[0]):
+        verdict = TITLE_REVIEW
     dois = values_held(records, "doi")
     own = identifier_key("doi", other.get("doi"))
     if own and own in dois:
         return AGREE
-    if values_held(records, other_kind) or (own and dois):
+    if own and dois:
         return CONFLICT
-    best = best_title(other.get("title"), [r.get("title") for r in records])
-    return best[0] if best else REVIEW
+    return CONFLICT if values_held(records, other_kind) else verdict
 
 
 # ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-"""Title text before comparison: markup, entities and Greek letters (v1.1.0, CM-112C).
+"""Title text before comparison: markup, entities, Greek letters, notices and marks (v1.1.0, CM-112C).
 
 Pure functions, no I/O. ``clean_title_text`` and ``spell_greek`` are used by
 ``scoring.normalize_title``, so every comparison sees the same text.
@@ -50,3 +50,71 @@ def spell_greek(text: str) -> str:
     for _ in range(2):  # "alphabeta": the second pass separates the first name
         text = _GLUED_AFTER_RE.sub(r" \1", text)
     return _GLUED_BEFORE_RE.sub(r"\1 ", text)
+
+
+# ---------------------------------------------------------------------------
+# Marks ("RETRACTED:") and notices ("Correction to:")
+# ---------------------------------------------------------------------------
+
+_MARK_BEFORE_RE = re.compile(
+    r"^[\s\[(*]*((?:retracted|withdrawn)(?:\s+(?:article|paper|publication|chapter))?|temporary\s+removal|(?:temporarily\s+)?removed)"
+    r"\s*[\])*:.–—-][\s\])*:.–—-]*(?=\S)", re.IGNORECASE)
+_MARK_AFTER_RE = re.compile(r"(?<=\S)\s*[\[(]\s*((?:retracted|withdrawn)(?:\s+article)?)\b[^\])]*[\])][\s.]*$", re.IGNORECASE)
+
+
+def split_mark(title: str) -> tuple[str, str | None]:
+    """The title without a mark that says the work was retracted or withdrawn, and the mark."""
+    text = clean_title_text(title)
+    for pattern in (_MARK_BEFORE_RE, _MARK_AFTER_RE):
+        if m := pattern.search(text):
+            return (text[: m.start()] + text[m.end():]).strip(), " ".join(m[1].split())
+    return title, None
+
+
+_END = r"[\s\]):.,\"“”'‘’–—-]+(?=\S)"
+_AUTHORS = r"(?:the\s+)?authors?['’]?s?['’]?\s+"
+_NOTICES = {
+    "correction": rf"(?:(?:author|publisher['’]?s?|editorial)\s+)?(?:corrections?|corrigend(?:um|a)|errat(?:um|a)|addend(?:um|a))(?:\s+notice)?(?:\s+(?:to|for|on)\b|\s*[\]:.–—-]){_END}",
+    "retraction": rf"(?:retraction(?:\s+(?:note|notice|statement))?|(?:statement|notice)\s+of\s+retraction)(?:\s+(?:to|of|for)\b|\s*[\]:.–—-]){_END}",
+    "expression of concern": rf"(?:editorial\s+)?expression\s+of\s+concern(?:\s+(?:to|on|for|about|regarding)\b|\s*[\]:.\"“–—-]){_END}",
+    "comment": rf"(?:a\s+)?(?:(?:invited|editorial)\s+)?(?:comments?|commentary)(?:\s+(?:to|on|regarding)\b|\s*[\]:.–—-]){_END}",
+    "reply": rf"(?:(?:a\s+|in\s+)?reply|{_AUTHORS}(?:reply|response)|(?:in\s+)?response)(?:\s+by\s+authors?)?(?:\s+(?:to|re|regarding)\b|\s*[\]:.–—-]){_END}",
+    "letter": rf"(?:re|letter(?:\s+to\s+the\s+editor)?|discussion)(?:\s*:|\s+(?:regarding|re)\b){_END}",
+}
+_NOTICE_BEFORE = {kind: re.compile(r"^[\s\[(\"“']*" + body, re.IGNORECASE) for kind, body in _NOTICES.items()}
+_NOTICE_AFTER = {
+    "reply": re.compile(rf"(?<=\S)\s*[\[(:.?–—-]\s*(?:{_AUTHORS}|in\s+)?(?:reply|response)(?:\s+to\s+(?:the\s+)?letter)?[\s\]).]*$", re.IGNORECASE),
+    "correction": re.compile(r"(?<=\S)\s*[\[(:.?–—-]\s*(?:correction|corrigendum|erratum)[\s\]).]*$", re.IGNORECASE),
+    "comment": re.compile(r"(?<=\S)\s*[\[(:.?–—-]\s*(?:comment|commentary)[\s\]).]*$", re.IGNORECASE),
+}
+
+
+def split_notice(title: str) -> tuple[str, str | None]:
+    """The title a comment, correction, reply or retraction notice refers to, and the kind of
+    notice; the title unchanged and None for anything else."""
+    text = clean_title_text(title)
+    for patterns in (_NOTICE_BEFORE, _NOTICE_AFTER):
+        for kind, pattern in patterns.items():
+            m = pattern.search(text)
+            if m and (rest := (text[: m.start()] + text[m.end():]).strip()):
+                return rest, kind
+    return title, None
+
+
+# PubMed publication types and OpenAlex work types of a notice about another publication. A
+# "Comment" is not one of them: it usually has a title of its own.
+_NOTICE_TYPES = {
+    "published erratum": "correction", "erratum": "correction",
+    "retraction notice": "retraction", "retraction of publication": "retraction", "retraction": "retraction",
+    "expression of concern": "expression of concern",
+}
+
+
+def notice_from_types(types: list[str], title: str | None) -> str | None:
+    """The kind of notice a database's own type says a record is. OpenAlex also calls a withdrawn
+    article itself a "retraction"; the mark in its title tells the two apart."""
+    for value in types:
+        kind = _NOTICE_TYPES.get(str(value).strip().lower())
+        if kind and not (str(value).lower() == "retraction" and title and split_mark(title)[1]):
+            return kind
+    return None

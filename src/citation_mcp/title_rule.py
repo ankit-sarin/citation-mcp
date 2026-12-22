@@ -7,7 +7,9 @@ in CM-112B; docs/READOUT_CM112A.md and docs/READOUT_CM112B.md hold the measureme
               shorter title (at least three) stand together and in order in the longer one
     conflict  similarity < 0.70 and rescoring < 0.90
     review    anything else, and titles that would agree but differ in a number or a Greek
-              letter (CM-112C)
+              letter, or of which only one is a notice ("Correction to: ...") (CM-112C)
+
+A mark such as "RETRACTED:" is not part of the title: the marked record is the work itself.
 
 A title altered by one or two words can still agree. ``title_differences`` lists the
 words that differ so that a caller can see it.
@@ -19,7 +21,8 @@ from typing import Any, Iterable
 
 from rapidfuzz import fuzz
 
-from .scoring import _title_similarity, normalize_title, subtitle_allowance, title_numbers, title_numbers_differ
+from .scoring import _title_similarity, normalize_title, subtitle_allowance, title_numbers, title_numbers_differ, work_title
+from .title_text import split_notice
 
 AGREE_SIMILARITY = 0.90
 CONFLICT_SIMILARITY = 0.70
@@ -42,7 +45,7 @@ def usable_title(title: Any) -> str | None:
 def _rescore(a: str, b: str) -> float:
     """The best of the token-set ratio and the partial ratio. It only keeps a title out of
     ``conflict``; it never makes two titles agree."""
-    x, y = normalize_title(a), normalize_title(b)
+    x, y = work_title(a), work_title(b)
     return max(fuzz.token_set_ratio(x, y), fuzz.partial_ratio(x, y)) / 100.0
 
 
@@ -51,12 +54,16 @@ def title_verdict(supplied: Any, record: Any) -> str | None:
     a, b = usable_title(supplied), usable_title(record)
     if a is None or b is None:
         return None
+    (rest_a, notice_a), (rest_b, notice_b) = split_notice(a), split_notice(b)
+    if notice_a != notice_b:
+        # A notice and the work it is about share a title but are two publications.
+        return CONFLICT if _verdict(a, b) == _verdict(rest_a, rest_b) == CONFLICT else REVIEW
     return _verdict(a, b)
 
 
 def _contained(a: str, b: str) -> bool:
     """The shorter title's words, at least three, stand together and in order in the longer one."""
-    x, y = sorted((normalize_title(a).split(), normalize_title(b).split()), key=len)
+    x, y = sorted((work_title(a).split(), work_title(b).split()), key=len)
     return len(x) >= CONTAINED_MIN_WORDS and any(y[i:i + len(x)] == x for i in range(len(y) - len(x) + 1))
 
 
