@@ -557,7 +557,9 @@ async def _verify_citation(
             "warnings": warnings,
             "score_breakdown": score_breakdown,
         }
-        if not budget_skipped:
+        # v1.1.0: a miss is cached only when every database answered. A failed or
+        # rate-limited one may hold the paper, and the miss would outlast the failure.
+        if not databases_failed and not rate_limited:
             await cache.set(cache_key, result, type_="verify_citation_result", ttl_seconds=_TTL_NO_MATCH)
         return result
 
@@ -724,6 +726,11 @@ async def bulk_verify_citations(
 _RESOLVE_TYPES = ("doi", "pmid", "arxiv", "openalex", "semantic_scholar")
 
 
+# v1.1.0: the key had no version before, so entries written by earlier releases could not be
+# retired. Raise it whenever the content or the meaning of a cached result changes.
+_RESOLVE_KEY_VERSION = 2
+
+
 def _resolve_cache_key(from_type: str, identifier: str) -> str:
     norm = identifier.strip()
     if from_type == "doi":
@@ -735,7 +742,7 @@ def _resolve_cache_key(from_type: str, identifier: str) -> str:
     else:
         norm = norm.lower()
     digest = hashlib.sha256(f"{from_type}|{norm}".encode("utf-8")).hexdigest()
-    return f"resolve:{from_type}:{digest}"
+    return f"resolve:v{_RESOLVE_KEY_VERSION}:{from_type}:{digest}"
 
 
 def _ids_from_record(rec: dict | None) -> dict:
@@ -829,7 +836,7 @@ async def _resolve_identifier(
     databases_failed: list[str] = []
 
     warnings: list[dict] = []
-    degraded = {"budget_skipped": False, "rate_limited": False}  # v1.0.5 (CM-108F P3, P5)
+    degraded = {"budget_skipped": False, "rate_limited": False, "found": False}  # v1.0.5 (CM-108F P3, P5)
 
     async def _query(db_name: str, coro: Awaitable[dict | None]) -> None:
         databases_queried.append(db_name)
@@ -859,6 +866,8 @@ async def _resolve_identifier(
             logger.warning("resolveIdentifier: %s failed: %s", db_name,
                            redact_query_string_in_text(str(e)))
             return
+        if rec:
+            degraded["found"] = True
         _merge_ids(resolved, _ids_from_record(rec))
 
     openalex_on = openalex is not None and openalex.enabled
@@ -921,7 +930,8 @@ async def _resolve_identifier(
     # rate-limited; otherwise 24 h. Not cached at all after a budget skip (CM-108F P3).
     clean = not result["databases_failed"] and not degraded["rate_limited"]
     ttl = _TTL_RESOLVE if clean else _TTL_NO_MATCH
-    if not degraded["budget_skipped"]:
+    # v1.1.0: nothing found while a database failed is not cached, as for verifyCitation.
+    if not degraded["budget_skipped"] and (clean or degraded["found"]):
         await cache.set(cache_key, result, type_="resolve_identifier_result", ttl_seconds=ttl)
     result["resolved"] = {k: result["resolved"].get(k) for k in to_types}
     return result

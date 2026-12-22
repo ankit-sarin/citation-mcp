@@ -31,9 +31,12 @@ def _default_db_path() -> Path:
     return Path.home() / "projects" / "citation-mcp" / "data" / "cache.db"
 
 
-_CACHE_KEY_VERSION = 3  # v1.0.5: new TTL rule (C6) — retire entries cached under v1.0.4's
-# rule, which kept results missing a database for 14 days. v1.0.4 (2): keys cover every
-# accepted input field (R4).
+# Raise this whenever the content or the meaning of a cached result changes.
+#   4 (v1.1.0): retire results that called an identifier match verified without comparing
+#     its title, and misses kept from failed databases.
+#   3 (v1.0.5, C6): retire results missing a database that were kept for 14 days.
+#   2 (v1.0.4, R4): keys cover every accepted input field.
+_CACHE_KEY_VERSION = 4
 
 
 def _plain(v: Any) -> str:

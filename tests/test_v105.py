@@ -364,10 +364,10 @@ async def test_t9_ttl_no_match_is_24_hours(cache, monkeypatch):
     assert seen == [DAY]
 
 
-def test_t9_cache_key_version_is_3():
+def test_t9_cache_key_version_is_4():  # 3 until v1.1.0 (CM-112B b)
     from citation_mcp import cache as cache_mod
 
-    assert cache_mod._CACHE_KEY_VERSION == 3
+    assert cache_mod._CACHE_KEY_VERSION == 4
 
 
 # ---------------------------------------------------------------------------

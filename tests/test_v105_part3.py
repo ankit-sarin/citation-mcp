@@ -395,8 +395,8 @@ async def test_v7_arxiv_rate_limited_match_gets_24_hours(cache, monkeypatch):
     assert seen == [DAY]
 
 
-async def test_v7_arxiv_rate_limited_resolve_gets_24_hours(cache, monkeypatch):
-    """CM-108H: the resolve twin of V7 (CM-108G F1)."""
+async def test_v7_arxiv_rate_limited_resolve_without_a_record_is_not_cached(cache, monkeypatch):
+    """CM-108H: the resolve twin of V7 (CM-108G F1). Kept 24 h until v1.1.0 (CM-112B b)."""
     from citation_mcp.databases import arxiv as axmod
     from citation_mcp.server import resolve_identifier
 
@@ -412,7 +412,7 @@ async def test_v7_arxiv_rate_limited_resolve_gets_24_hours(cache, monkeypatch):
         await crossref.aclose()
     assert r["databases_failed"] == []
     assert any(w.get("source") == "arxiv" and "rate-limited" in w.get("message", "") for w in r["warnings"])
-    assert seen == [DAY]
+    assert seen == []
 
 
 # ---------------------------------------------------------------------------

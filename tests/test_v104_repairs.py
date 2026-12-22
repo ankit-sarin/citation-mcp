@@ -128,7 +128,9 @@ GOLDEN_INPUT = {
 # v1.0.4 key stays pinned below: with the version set back to 2 it must still come out
 # exactly, which proves the bump is the only change to the key.
 GOLDEN_KEY_V2 = "verify:doi:4eec7ac441acda1372d7d419e7028bb9e009efcff3bea7e2b737931a8f3f20eb"
-GOLDEN_KEY = "verify:doi:ab43c06a55cd46237e14b1255a727536cbe9c01730123192e6e409744dc67622"
+GOLDEN_KEY_V3 = "verify:doi:ab43c06a55cd46237e14b1255a727536cbe9c01730123192e6e409744dc67622"
+# v1.1.0 (CM-112B b) bumps the version 3 -> 4 on purpose; the v1.0.5 key stays pinned too.
+GOLDEN_KEY = "verify:doi:95b93918971797fbb5ccf12c3bd6e003a10a883ad58d25914df11a25d1934472"
 
 
 def test_r5_golden_cache_key():
@@ -140,6 +142,8 @@ def test_r5_golden_cache_key_only_the_version_moved(monkeypatch):
 
     monkeypatch.setattr(cache_mod, "_CACHE_KEY_VERSION", 2)
     assert make_cache_key(GOLDEN_INPUT) == GOLDEN_KEY_V2
+    monkeypatch.setattr(cache_mod, "_CACHE_KEY_VERSION", 3)
+    assert make_cache_key(GOLDEN_INPUT) == GOLDEN_KEY_V3
 
 
 # ---------------------------------------------------------------------------
