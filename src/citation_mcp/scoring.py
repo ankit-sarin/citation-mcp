@@ -404,8 +404,9 @@ def is_number(word: str) -> bool:
 
 
 def is_known_number(word: str, title: str) -> bool:
-    """True for a number that the title has too, and for one that may be none ("iv")."""
-    return is_number(word) and all(not sure or value in title_numbers(title) for value, sure in _read_numbers(word))
+    """True for a number that the title has too, and for "iv" beside "intravenous"."""
+    return is_number(word) and (all(value in title_numbers(title) for value, _ in _read_numbers(word))
+                                or word == "iv" and "intravenous" in work_title(title).split())
 
 
 def _numbers_of_both(a: str | None, b: str | None) -> tuple[list[str], list[str]]:

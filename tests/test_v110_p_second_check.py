@@ -322,7 +322,8 @@ def test_19_control_one_title_written_twice(a, b):
     ("Laparoscopic surgery for colon cancer", "Laparoscopic surgery for rectal cancer"), ("Hernia repair in men", "Hernia repair in women"),
     ("Apolipoprotein A-I and plasma triglycerides in men", "Apolipoprotein A-IV and plasma triglycerides in men"),
     ("Management of diverticulitis", "Management of appendicitis"), ("Statins in primary prevention of stroke", "Aspirin in primary prevention of stroke"), ("Atropine 5% for myopia", "Atropine 0.5% for myopia"),
-    ("HER2 in gastric cancer", "EGFR in gastric cancer"), ("SGLT2 inhibitors and stroke", "COX2 inhibitors and stroke"), ("First results of hernia repair", "Late results of hernia repair")])
+    ("HER2 in gastric cancer", "EGFR in gastric cancer"), ("SGLT2 inhibitors and stroke", "COX2 inhibitors and stroke"), ("First results of hernia repair", "Late results of hernia repair"),
+    ("IV iron for anaemia", "Oral iron for anaemia"), ("Fragile X syndrome", "Fragile skin syndrome")])
 @pytest.mark.parametrize("kind", ["pmid", "arxiv_id"])
 async def test_18_title_and_second_identifier_of_one_paper_with_the_doi_of_another(cache, first, second, kind):
     one, two = dict(A, title=first, pmid=None, arxiv=None), dict(NO_DOI, title=second, pmid="77777777", arxiv="2107.00007", s2="s27", oa="W7")
