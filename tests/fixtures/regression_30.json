@@ -5572,10 +5572,16 @@
       "row_id": "row_029",
       "category": "adversarial",
       "source": "hand_curated",
-      "notes": "Its rejected_by is title_similarity_below_floor: the saved candidate has the input's year, so the year guard does not apply, and the title floor rejects it. The row was first meant to exercise year_off_by_more_than_one.",
+      "notes": "An invented title with a realistic author list, journal and year; no database holds such a paper. No match is the only correct result. It replaces (CM-112C R7) a row whose title belongs to a real 2022 paper. The snapshot is from the CM-112C live test of 2026-12-22, when Semantic Scholar answered 429. rejected_by is title_similarity_below_floor.",
       "input": {
-        "title": "Autonomous robotic laparoscopic surgery for intestinal anastomosis",
-        "year": 2017
+        "title": "Magnetic retraction during laparoscopic sigmoid resection after pelvic radiotherapy: a prospective cohort study",
+        "authors": [
+          "Harrington LM",
+          "Okafor CE",
+          "Lindqvist P"
+        ],
+        "year": 2019,
+        "journal": "Surgical Endoscopy"
       },
       "expected": {
         "hard": {
@@ -5600,17 +5606,32 @@
             "pubmed",
             "semantic_scholar"
           ],
-          "databases_failed": [],
+          "databases_failed": [
+            "semantic_scholar"
+          ],
           "canonical": {
             "doi": null,
             "pmid": null,
             "arxiv_id": null,
             "openalex_id": null,
             "paper_id": null,
-            "title": "Autonomous robotic laparoscopic surgery for intestinal anastomosis",
-            "authors": null,
-            "year": 2017,
-            "journal": null,
+            "title": "Magnetic retraction during laparoscopic sigmoid resection after pelvic radiotherapy: a prospective cohort study",
+            "authors": [
+              {
+                "family": "Harrington",
+                "given": "LM"
+              },
+              {
+                "family": "Okafor",
+                "given": "CE"
+              },
+              {
+                "family": "Lindqvist",
+                "given": "P"
+              }
+            ],
+            "year": 2019,
+            "journal": "Surgical Endoscopy",
             "journal_iso_abbrev": null,
             "volume": null,
             "issue": null,
@@ -5622,24 +5643,33 @@
           },
           "discrepancies": [],
           "requires_review": false,
-          "warnings": [],
+          "warnings": [
+            {
+              "source": "semantic_scholar",
+              "level": "error",
+              "message": "semantic_scholar request failed: HTTP 429"
+            }
+          ],
           "score_breakdown": {
-            "title_sim": 0.5849,
-            "first_author_match": 0.0,
-            "year_match": 1.0,
-            "journal_match": 0.0,
+            "title_sim": 0.3953,
+            "first_author_match": 1.0,
+            "year_match": 0.7,
+            "journal_match": 1.0,
             "other_authors_match": 0.0,
-            "weighted_score": 0.7233,
+            "weighted_score": 0.5981,
             "weights_applied": {
-              "title": 0.6666666666666666,
-              "first_author": 0.0,
-              "year": 0.3333333333333333,
-              "journal": 0.0,
-              "other_authors": 0.0
+              "title": 0.4,
+              "first_author": 0.2,
+              "year": 0.2,
+              "journal": 0.1,
+              "other_authors": 0.1
             },
             "rejected_by": "title_similarity_below_floor"
           }
-        }
+        },
+        "no_baseline": [
+          "databases_failed"
+        ]
       }
     },
     {

@@ -362,10 +362,9 @@ explicit deployment spec, not as part of a code change.
   author, and no candidate passes the 0.90 title floor (`NO_AUTHOR_TITLE_FLOOR`,
   v1.0.4). `rejected_by` is `title_similarity_below_floor`, the loader's "Path A".
   Snapshot tier only, not gating. See "Phase CM-111B" and the row's note.
-- **Adversarial row 029** is a correct no-match: its saved candidate has the input's
-  year, so the year guard does not apply, and the title floor rejects it. `rejected_by`
-  is `title_similarity_below_floor`. The row was first meant to exercise
-  `year_off_by_more_than_one`.
+- **Adversarial row 029** is a fabricated reference: an invented title with a realistic author
+  list, journal and year (CM-112C). No match is the only correct result. `rejected_by` is
+  `title_similarity_below_floor`. Until v1.0.5 the row held the title of a real 2022 paper.
 
 ### Per-row hard-tier gate scoping (edition / availability invariance)
 
@@ -572,11 +571,12 @@ path) is REFUTED.**
 
 Principle: `verified: true` means one real work was identified, and no supplied title or
 identifier points to a different work. It does not mean every supplied field is correct.
-The rulings and measurements are in `docs/READOUT_CM112A.md` and `docs/READOUT_CM112B.md`.
+The rulings and measurements are in `docs/READOUT_CM112A.md`, `docs/READOUT_CM112B.md` and `docs/READOUT_CM112C.md`.
 
 - **Rule P** (`title_rule.py`, pure): agree at similarity 0.90, by the subtitle allowance, or by
   containment of consecutive words, at least three; conflict below 0.70 with rescoring below
-  0.90; review otherwise, and when titles that would agree differ in a number or a Greek letter. The cut-offs were fixed on measured samples. Do not tune them to one case.
+  0.90; review otherwise, and when titles that would agree differ in a number or a Greek letter.
+  The cut-offs were fixed on measured samples. Do not tune them to one case.
 - **`title_text.py`** (pure, CM-112C) prepares titles: entities, markup, Greek letters, and the two
   kinds of addition that matter. A *mark* ("RETRACTED:") is removed before comparison and named in a
   warning. A *notice* ("Correction to:", or a PubMed or OpenAlex type) is another publication
@@ -594,12 +594,15 @@ The rulings and measurements are in `docs/READOUT_CM112A.md` and `docs/READOUT_C
 - **Follow-up searches** leave Semantic Scholar out (its request limit) and obey the pacers and the
   call deadline.
 - **One work per result.** `_one_work`, `input_check.contradicts` and `title_numbers_differ` keep a
-  record with another DOI, PMID or title number than any record already kept out of the merge. A preprint DOI beside a publisher's
-  DOI is the one exception (the earliest-year rule needs both).
+  record with another DOI, PMID or title number than any record already kept out of the merge.
+  A preprint DOI beside a publisher's DOI is the one exception (the earliest-year rule needs both).
+  `clearly_two_works` decides whether an identifier's record and a second one are two works.
 - **A failure is never a miss.** `databases/_reply.py` rejects a reply of the wrong shape, and the
   database goes into `databases_failed`.
-- **Rows 029 and 030** keep their decisions. Row 029's title is a real 2022 paper cited with 2017
-  and no author, so the second search reports it with status `year_conflict` and does not verify it.
+- **Row 030** is still not verified. Its `match_quality` is now "low" (it was "none"), because the
+  nearest title falls in the review band.
+- **A failed database ends the fallbacks.** The title search after an unknown identifier and the search
+  without the year run only when every database answered (rulings e and g of CM-112B).
 
 ## Phase 1.D.1 / 1.D.4 known limitations (1.D.2 backlog)
 
