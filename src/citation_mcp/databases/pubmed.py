@@ -163,6 +163,8 @@ def _parse_pubmed_article(node: ET.Element) -> dict | None:
 
     title = _text(article.find("ArticleTitle"))
     title = _strip_translated_title_brackets(title)
+    if title and title.rstrip(".").lower() == "not available":
+        title = None  # what PubMed writes when it holds no title
 
     journal_el = article.find("Journal")
     journal_full = _text(journal_el.find("Title")) if journal_el is not None else None

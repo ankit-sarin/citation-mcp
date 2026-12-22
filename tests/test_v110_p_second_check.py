@@ -41,9 +41,9 @@ def test_1_different_numbers_do_not_agree(a, b):
 
 @pytest.mark.parametrize("title,numbers", [
     ("Part IV of XXXIX", ["4", "39"]), ("Twenty-five or 25", ["25", "25"]), ("Two hundred and 200", ["200", "200"]),
-    ("One thousand cases", ["1000"]), ("A hundred cases", ["100"]), ("4·5 or 4.5", ["4.5", "4.5"]), ("0.05 and 007", [".05", "7"]),
-    ("IV iron v oral iron via x ray", []), ("Grade V and factor X", ["5", "10"]), ("Fourteenth, 14th", ["14", "14"]),
-    ("Twenty and forty", ["20", "40"]), ("A 2x2 trial, 2 × 2", ["2", "2", "2", "2"]), ("1 000 or 1,000", ["1000", "1000"]), ("0 or zero", ["0", "0"])])
+    ("One thousand cases", ["1000"]), ("A hundred cases", ["100"]), ("4·5 or 4.5", ["4.5", "4.5"]), ("0.05, 2.0 and 007", [".05", "2", "7"]),
+    ("IV iron v oral iron via x ray", []), ("Stages III and IV", ["3", "4"]), ("A 30-second test", ["30"]), ("Grade V and factor X", ["5", "10"]), ("Fourteenth, 14th", ["14", "14"]),
+    ("Twenty and forty", ["20", "40"]), ("A 2x2 trial, 2 × 2", ["2", "2", "2", "2"]), ("1,000 cases", ["1000"]), ("0 or zero", ["0", "0"])])
 def test_1_numbers_read(title, numbers):
     assert title_numbers(title) == numbers
 
@@ -199,3 +199,87 @@ def test_10d_control_preprints(doi):
 async def test_10f_a_pmid_is_not_called_unknown_when_a_lookup_failed(cache):
     r = await World([dict(A, pmid=None)], mode={"semantic_scholar": "500"}).verify(cite(A, doi=A["doi"], pmid="99999999"), cache)
     assert (r["input_check"]["status"], r["requires_review"]) == ("identifier_not_checked", True)
+
+
+async def test_pubmeds_placeholder_is_not_a_title(cache):
+    r = await PerDatabase({"pubmed": [dict(A, title="[Not Available].")]}).verify(cite(A, pmid=A["pmid"]), cache)
+    assert (r["verified"], r["requires_review"], r["input_check"]["status"]) == (True, True, "review")
+
+
+# --- 11 to 16: the check of the fixes ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("a,b", [
+    ("Apolipoprotein A-IV and plasma triglycerides in healthy men", "Apolipoprotein A-V and plasma triglycerides in healthy men"),
+    ("Thyroid nodules of Bethesda category IV after surgery", "Thyroid nodules of Bethesda category V after surgery"),
+    ("Synaptotagmin IV in the enteric nervous system of rats", "Synaptotagmin X in the enteric nervous system of rats"),
+    ("Criteria for depression in the DSM-IV and their use", "Criteria for depression in the DSM-V and their use"),
+    ("Factors V and VIII in patients with sepsis after surgery", "Factors X and VIII in patients with sepsis after surgery"),
+    ("Survival in stages III and IV of rectal cancer", "Survival in stages III and V of rectal cancer"),
+    ("Survival in stage III rectal cancer after radiotherapy", "Survival in stage III/IV rectal cancer after radiotherapy"),
+    ("Handbook of modern surgical practice IV", "Handbook of modern surgical practice V")])
+async def test_11_unsure_numerals_beside_each_other(cache, a, b):
+    both_ways(a, b, "review")
+    held = dict(A, title=b)
+    assert (await World([held]).verify(cite(A, title=a), cache))["verified"] is False
+    r = await World([held]).verify(cite(A, title=a, doi=A["doi"]), cache)
+    assert (r["verified"], r["requires_review"]) == (True, True)
+
+
+@pytest.mark.parametrize("crossref,pubmed,citation", [
+    (None, T, {}), (None, T, {"title": T}), (T, None, {}), (T, None, {"title": T})])
+async def test_12_control_a_record_without_a_title_goes_to_review(cache, crossref, pubmed, citation):
+    held = {"crossref": [dict(A, title=crossref or "", pmid=None)], "pubmed": [dict(NO_DOI, title=pubmed or "")]}
+    r = await PerDatabase(held).verify({"doi": A["doi"], "pmid": A["pmid"], **citation}, cache)
+    assert (r["verified"], r["requires_review"]) == (True, True)
+
+
+@pytest.mark.parametrize("a,b,review", [
+    ("Epoetin alpha in patients with advanced cancer and anaemia", "Epoetin alfa in patients with advanced cancer and anaemia", False),
+    ("Activation of NF-κB in colon cancer cells after surgery", "Activation of NF-kB in colon cancer cells after surgery", False),
+    ("Dipeptidyl peptidase IV inhibitors and heart failure in diabetes", "Dipeptidyl peptidase-4 inhibitors and heart failure in diabetes", None),
+    ("Highly accurate protein structure prediction with AlphaFold", "Highly accurate protein structure prediction with Alphafold", False),
+    ("CONSORT 2010", "CONSORT 2010 statement: updated guidelines for reporting parallel group randomised trials", True),
+    ("Gastric cancer", "Gastric cancer: a review of screening and surgery in older adults", True)])
+@pytest.mark.parametrize("cited", [0, 1])
+async def test_13_control_right_identifiers_and_a_title_written_differently(cache, a, b, review, cited):
+    held = {"crossref": [dict(A, title=a, pmid=None)], "pubmed": [dict(NO_DOI, title=b)]}
+    r = await PerDatabase(held).verify(cite(A, title=(a, b)[cited], doi=A["doi"], pmid=A["pmid"]), cache)
+    assert r["verified"] is True and review in (None, r["requires_review"])
+
+
+@pytest.mark.parametrize("other", ["Correction to: " + T, T + ", 2nd edition"])
+async def test_14_a_merged_semantic_scholar_record_of_another_work_is_left_out(cache, other):
+    held = {"crossref": [dict(TWIN, title=other)], "semantic_scholar": [dict(A, doi=TWIN["doi"], pmid=None)]}
+    r = await PerDatabase(held, s2_doi=A["doi"]).verify(cite(A, doi=TWIN["doi"]), cache)
+    assert r["canonical"]["sources"] == ["crossref"] and r["canonical"]["doi"] == TWIN["doi"] and "excluded_semantic" in messages(r)
+
+
+async def test_14_the_pmid_of_a_correction_is_not_merged(cache):
+    held = {"semantic_scholar": [dict(A, doi="10.1000/old", pmid=None)], "pubmed": [dict(TWIN, title="Correction to: " + T, pubmed_no_doi=True)]}
+    r = await PerDatabase(held, s2_doi=A["doi"]).verify(cite(A, doi="10.1000/old", pmid=TWIN["pmid"]), cache)
+    assert r["requires_review"] is True and len(r["canonical"]["sources"]) == 1
+
+
+@pytest.mark.parametrize("a,b", [
+    ("Interferon alfa-2b for resected high-risk melanoma in adults", "Interferon α-2b for resected high-risk melanoma in adults"),
+    ("Peginterferon alfa2a in hepatitis", "Peginterferon alpha-2a in hepatitis"), ("Aβ42 in cerebrospinal fluid", "Abeta42 in cerebrospinal fluid"),
+    ("Inhibitors of TNF-α in colitis", "Inhibitors of TNF-a in colitis"), ("Interleukin-1β in sepsis of adults", "Interleukin-1ß in sepsis of adults"),
+    ("GammaKnife surgery of the brain", "Gammaknife surgery of the brain"), ("Role of PKCeta in the heart", "ROLE OF PKCETA IN THE HEART"),
+    ("Thyroid nodules of category IV", "Thyroid nodules of category 4"), ("Survival after radiotherapy in stages III-IV of rectal cancer", "Survival after radiotherapy in stages 3-4 of rectal cancer"),
+    ("Aneurysms of 4,5 cm in adults", "Aneurysms of 4.5 cm in adults"), ("P < .05 is not enough in surgery", "P < 0.05 is not enough in surgery"),
+    ("A survey of 1 000 000 operations", "A survey of 1,000,000 operations"), ("Phase 2 100 patients with colitis", "Phase II: 100 patients with colitis"),
+    ("Practice of Tai Chi in older adults after surgery", "Practice of Tai ji in older adults after surgery"),
+    ("Version 2.0 of the bowel preparation score", "Version 2 of the bowel preparation score"),
+    ("Responses to neoadjuvant therapy in rectal cancer", "Response to neoadjuvant therapy in rectal cancer")])
+def test_15_control_one_title_in_two_notations(a, b):
+    both_ways(a, b, "agree")
+
+
+def test_15_control_powers_stay_apart():
+    both_ways("Effect of 10<sup>5</sup> cells on wounds of rats", "Effect of 105 cells on wounds of rats", "review")
+
+
+@pytest.mark.parametrize("a,b", [("Comment on: {}", "Discussion of: {}"), ("Comment on: {}", "Editorial: {}"), ("Discussion of: {}", "Editorial: {}")])
+def test_16_two_kinds_of_notice(a, b):
+    both_ways(a.format(T), b.format(T), "review")

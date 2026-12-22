@@ -48,6 +48,7 @@ from .scoring import (
     score_bibliographic_match,
     score_match,
     subtitle_allowance,
+    one_more_number,
     title_numbers_differ,
 )
 from .title_rule import best_title, title_verdict, usable_title
@@ -822,16 +823,21 @@ async def _decide_by_identifier(
     # The other supplied identifiers must not belong to a different work.
     clash: dict | None = None
     apart: list[tuple[str, Any]] = []
+
+    def unlike(record: dict) -> bool:
+        """The record is a notice about the others, or its title does not agree with theirs."""
+        same = best_title(record.get("title"), [r.get("title") for r in records])
+        return input_check.only_one_is_a_notice(record, records[0]) or same is not None and same[0] != title_rule.AGREE
+
     for other in supplied[supplied.index(kind) + 1:]:
         outcome, record = await _compare_identifier(other, citation[other], records, run)
         if outcome == title_rule.AGREE:
             continue
         if outcome == title_rule.REVIEW:
             if title and verdict != title_rule.AGREE and title_verdict(title, record.get("title")) == title_rule.AGREE \
-                    and not input_check.is_notice_for(title, [record]):
+                    and not input_check.is_notice_for(title, [record]) and input_check.clearly_two_works(record, records):
                 outcome = title_rule.CONFLICT  # the title and this identifier name the same, other work
-            elif input_check.only_one_is_a_notice(record, records[0]) or best_title(
-                    record.get("title"), [r.get("title") for r in records])[0] != title_rule.AGREE:
+            elif unlike(record):
                 apart.append((other, citation[other]))  # not merged into the result
         if outcome in ("not_found", "not_checked"):
             check[outcome].append(other)
@@ -878,6 +884,9 @@ async def _decide_by_identifier(
     # The second identifier's records were compared with the first one's above; what was found by
     # title was not, and must not contradict any record that is kept.
     added = _match_titles(citation, {n: c for n, c in run.looked_up.items() if n not in matched}, exclude=refused).accepted
+    for name in [n for n, (_, r) in added.items() if unlike(r) or all(one_more_number(r.get("title"), known.get("title")) for known in records)]:
+        del added[name]
+        run.warnings.append({"source": "merge", "level": "warning", "message": f"excluded_{name}_record_is_another_work_with_a_similar_title"})
     matched.update(_one_work(_match_titles(
         citation, by_title, exclude=lambda r: refused(r) or input_check.contradicts(r, records)).accepted, run.warnings, added))
     result = _merged({n: matched[n] for n in run.clients if n in matched}, best_db, run.warnings)

@@ -15,8 +15,7 @@ _TAG_RE = re.compile(r"</?[A-Za-z][\w:.-]*(?:\s+[\w:.-]+\s*=\s*(?:\"[^\"]*\"|'[^
 _POWER_RE = re.compile(r"(?<=\d)(?=(?:<(?:\w+:)?sup>|[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]))", re.IGNORECASE)
 _OLD_SUBSCRIPT_RE = re.compile(r"(?<=[A-Za-z])\((\d{1,3}[+-]?)\)")  # PubMed's older form: CO(2), Ca(2+)
 _THOUSANDS_RE = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
-_SPACED_THOUSANDS_RE = re.compile(r"(?<![\w.,-])(\d{1,3}) (\d{3})(?![\w,-]|\.\d)")
-_NAME_BEFORE_CAPITAL_RE = re.compile(r"\b([Aa]lpha|[Bb]eta|[Gg]amma|[Dd]elta|[Ee]psilon|[Kk]appa|[Ll]ambda|[Ss]igma|[Oo]mega)(?=[A-Z])")
+_SHARP_S_AS_BETA_RE = re.compile(r"(?<![^\W\d_])ß(?![^\W\d_])")
 _GLUED_NAME_RE = re.compile(r"(?<=[A-Z]{2})(?=(?:alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|sigma|tau|phi|chi|psi|omega)\b)")
 
 
@@ -28,8 +27,8 @@ def clean_title_text(title: str) -> str:
         text = html.unescape(text)
     text = _POWER_RE.sub(" ", text)
     text = _TAG_RE.sub("", _BREAK_TAG_RE.sub(" ", text))
-    text = _SPACED_THOUSANDS_RE.sub(r"\1\2", _THOUSANDS_RE.sub("", _OLD_SUBSCRIPT_RE.sub(r"\1", " ".join(text.split()))))
-    return _NAME_BEFORE_CAPITAL_RE.sub(r"\1 ", _GLUED_NAME_RE.sub(" ", text))  # PKCeta, DeltaF508
+    text = _THOUSANDS_RE.sub("", _OLD_SUBSCRIPT_RE.sub(r"\1", " ".join(text.split())))
+    return _GLUED_NAME_RE.sub(" ", _SHARP_S_AS_BETA_RE.sub("β", text))  # PKCeta, IL-1ß
 
 
 # ---------------------------------------------------------------------------
@@ -53,6 +52,7 @@ def spell_greek(text: str) -> str:
     most = 4 if re.search("[a-z]{2}", text) else 2
     text = _GREEK_RUN_RE.sub(
         lambda m: m[0] if len(m[0]) > most else " " + " ".join(_GREEK[c] for c in m[0]) + " ", text.replace("∆", "δ"))
+    text = re.sub(r"\balfa(?=\b|\d)", "alpha", text)  # interferon alfa
     for _ in range(2):  # "alphabeta": the second pass separates the first name
         text = _GLUED_AFTER_RE.sub(r" \1", text)
     return _GLUED_BEFORE_RE.sub(r"\1 ", text)
@@ -63,9 +63,10 @@ def spell_greek(text: str) -> str:
 # ---------------------------------------------------------------------------
 
 _MARK_BEFORE_RE = re.compile(
-    r"^[\s\[(*]*((?:retracted|withdrawn)(?:\s(?:article|paper|publication|chapter))?|temporary\sremoval|(?:temporarily\s)?removed)"
+    r"^[\s\[(*]*(?:this\sarticle\shas\sbeen\s)?((?:retracted|withdrawn)(?:\s(?:article|paper|publication|chapter))?|temporary\sremoval|(?:temporarily\s)?removed)"
     r"\s*[\])*:.–—-][\s\])*:.–—-]*(?=\S)", re.IGNORECASE)
 _MARK_AFTER_RE = re.compile(r"(?<=\S)\s?[\[(]\s?((?:retracted|withdrawn)(?:\sarticle)?)\b[^\])]*[\])][\s.]*$", re.IGNORECASE)
+_MARK_AFTER_COLON_RE = re.compile(r"(?<=\S)\s?:\s?(retracted(?:\sarticle)?)[\s.]*$", re.IGNORECASE)
 # Without a colon or brackets only capitals show that it is a mark.
 _BARE_MARK_BEFORE_RE = re.compile(r"^((?:RETRACTED|WITHDRAWN)(?:\s(?:ARTICLE|PAPER))?)\s(?=.*[a-z])")
 _BARE_MARK_AFTER_RE = re.compile(r"(?<=[a-z0-9).?])\s?[.:–—-]?\s((?:RETRACTED|WITHDRAWN)(?:\sARTICLE)?)[\s.]*$")
@@ -74,7 +75,7 @@ _BARE_MARK_AFTER_RE = re.compile(r"(?<=[a-z0-9).?])\s?[.:–—-]?\s((?:RETRACTE
 def split_mark(title: str) -> tuple[str, str | None]:
     """The title without a mark that says the work was retracted or withdrawn, and the mark."""
     text = clean_title_text(title)
-    for pattern in (_MARK_BEFORE_RE, _MARK_AFTER_RE, _BARE_MARK_BEFORE_RE, _BARE_MARK_AFTER_RE):
+    for pattern in (_MARK_BEFORE_RE, _MARK_AFTER_RE, _MARK_AFTER_COLON_RE, _BARE_MARK_BEFORE_RE, _BARE_MARK_AFTER_RE):
         if m := pattern.search(text):
             return (text[: m.start()] + text[m.end():]).strip(), " ".join(m[1].split())
     return title, None
@@ -88,7 +89,9 @@ _NOTICES = {
     "correction": rf"(?:notice\sof\s)?(?:(?:author|publisher['’]?s?|editorial)\s)?(?:{_CORRECTION})(?:/(?:{_CORRECTION}))?(?:\snotice)?(?:\s(?:to|for|on|in)\b|{_SEP}){_END}",
     "retraction": rf"(?:(?:retraction|withdrawal)(?:\s(?:note|notice|statement))?|(?:statement|notice)\sof\s(?:retraction(?:\sand\sreplacement)?|withdrawal))(?:\s(?:to|of|for)\b|{_SEP}){_END}",
     "expression of concern": rf"(?:editorial\s)?expression\sof\sconcern(?:\s(?:to|on|for|about|regarding)\b|\s?[\]:.\"“–—-]){_END}",
-    "comment": rf"(?:a\s)?(?:(?:invited|editorial|reviewer)\s)?(?:comments?|commentary|discussion|editorial)(?:\s(?:to|on|of|regarding)\b|{_SEP}){_END}",
+    "comment": rf"(?:a\s)?(?:(?:invited|editorial|reviewer)\s)?(?:comments?|commentary)(?:\s(?:to|on|of|regarding)\b|{_SEP}){_END}",
+    "discussion": rf"(?:invited\s)?discussion(?:\s(?:on|of|regarding)\b|{_SEP}){_END}",
+    "editorial": rf"editorial(?:\s(?:on|regarding)\b|{_SEP}){_END}",
     "reply": rf"(?:(?:(?:a|in)\s)?(?:reply|response|rebuttal)|{_AUTHORS}(?:reply|response|rebuttal))(?:\sby\s(?:authors?|.{{1,80}}?(?=\sto\b)))?(?:\s(?:to|re|regarding)\b|{_SEP}){_END}",
     "letter": rf"(?:re|letters?(?:\sto\sthe\seditor)?|correspondence)(?:\sby\s.{{1,80}}?(?=\sregarding\b))?(?:\s?:|\s(?:regarding|re|on|to)\b)(?:\s(?:the\s)?article\b)?{_END}",
     "review or supplement": rf"(?:decision\sletter\sfor|author\sresponse\sfor|(?:peer\s)?review\s(?:of|for)(?=\s[\"“])|faculty\sopinions\srecommendation\sof|(?:figure|table)\s?\w{{1,4}}\sfrom|supplement(?:ary|al)\s(?:material|data|information)(?:\sfor|\sfrom|:)|data\sfrom:){_END}",
@@ -104,7 +107,8 @@ _NOTICE_AFTER = {
     "reply": _after(rf"(?:{_AUTHORS}|in\s|a\s)?(?:reply|response|rebuttal)(?:\s(?:from|by)\s(?:the\s)?authors?)?", "reply"),
     "correction": _after(rf"(?:a\s)?(?:{_CORRECTION})", "corrigendum|erratum"),
     "retraction": _after(r"retraction(?:\s(?:note|notice|statement))?", "retraction notice"),
-    "comment": _after(r"(?:an?\s)?(?:(?:invited|editorial)\s)?(?:comments?|commentary|discussion)", "invited commentary"),
+    "comment": _after(r"(?:an?\s)?(?:(?:invited|editorial)\s)?(?:comments?|commentary)", "invited commentary"),
+    "discussion": _after(r"(?:invited\s)?discussion", "invited discussion"),
     "letter": _after(r"(?:a\s)?letter(?:\sto\sthe\seditor)?", "letter to the editor"),
 }
 
@@ -135,7 +139,7 @@ def notice_beside(title: str, other: str) -> str | None:
     rest, kind = split_notice(title)
     if kind is None or kind == split_notice(other)[1]:
         return None
-    mine, left, theirs = (Counter(re.findall(r"\w+", clean_title_text(split_mark(t)[0]).lower())) for t in (title, rest, other))
+    mine, left, theirs = (Counter(w.rstrip("s") for w in re.findall(r"\w+", clean_title_text(split_mark(t)[0]).lower())) for t in (title, rest, other))
     return kind if any(w not in _LINKING_WORDS for w in (mine - left) & (mine - theirs)) else None
 
 

@@ -21,7 +21,7 @@ from typing import Any, Iterable
 
 from rapidfuzz import fuzz
 
-from .scoring import _title_similarity, normalize_title, subtitle_allowance, title_greek, title_numbers, title_numbers_differ, work_title
+from .scoring import _title_similarity, normalize_title, one_more_number, same_but_for_notation, subtitle_allowance, title_numbers_differ, work_title
 from .title_text import notice_beside, split_notice
 
 AGREE_SIMILARITY = 0.90
@@ -69,12 +69,14 @@ def _contained(a: str, b: str) -> bool:
 
 def _verdict(a: str, b: str) -> str:
     similarity = _title_similarity(a, b)
+    if same_but_for_notation(a, b):
+        return AGREE
     if subtitle_allowance(a, b) or _contained(a, b):
         return REVIEW if title_numbers_differ(a, b) else AGREE
     if similarity >= AGREE_SIMILARITY:
         # Neither is a shortened form of the other, so a number or a
         # Greek letter in only one of them counts too.
-        return REVIEW if title_numbers_differ(a, b) or title_numbers(a) != title_numbers(b) or title_greek(a) != title_greek(b) else AGREE
+        return REVIEW if title_numbers_differ(a, b) or one_more_number(a, b) else AGREE
     if similarity < CONFLICT_SIMILARITY and _rescore(a, b) < CONFLICT_RESCORE:
         return CONFLICT
     return REVIEW
