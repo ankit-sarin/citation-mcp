@@ -20,7 +20,7 @@ from .scoring import (
     normalize_author_surname,
     normalize_doi,
     normalize_journal,
-    is_number,
+    is_known_number,
     title_numbers_differ,
     work_title,
 )
@@ -114,15 +114,15 @@ def _one_spelling(a: str, b: str) -> bool:
 
 
 def _different_words(a: str, b: str) -> bool:
-    """Each title has a word that the other lacks in every spelling. Numbers are compared elsewhere."""
+    """Each title has a word that the other lacks in every spelling."""
     x, y = ([w for w in work_title(t).split() if w not in LINKING_WORDS and w not in ("v", "vs", "versus")] for t in (a, b))
 
-    def missing(mine: list[str], other: list[str]) -> list[str]:
+    def missing(mine: list[str], other: list[str], title: str) -> list[str]:
         pairs = {a + b for a, b in zip(mine, mine[1:])} & set(other)  # "health care" and "healthcare"
         joined = {i + k for i, (a, b) in enumerate(zip(mine, mine[1:])) if a + b in pairs for k in (0, 1)}
         known = [*other, *(a + b for a, b in zip(other, other[1:]))]
-        return [w for i, w in enumerate(mine) if i not in joined and not is_number(w) and not any(_one_spelling(w, v) for v in known)]
-    left, right = missing(x, y), missing(y, x)
+        return [w for i, w in enumerate(mine) if i not in joined and not is_known_number(w, title) and not any(_one_spelling(w, v) for v in known)]
+    left, right = missing(x, y, b), missing(y, x, a)
     return bool(left and right) and not _one_spelling("".join(left), "".join(right))
 
 

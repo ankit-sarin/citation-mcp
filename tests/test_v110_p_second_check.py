@@ -312,6 +312,7 @@ async def test_17_19_20_numbers_and_letters_that_were_missed(cache, a, b):
     ("Laparoscopic v open resection of the colon in adults", "Laparoscopic versus open resection of the colon in adults"),
     ("IV iron before elective resection of the colon and rectum in anaemic adults: a randomised controlled trial", "Intravenous iron before elective resection of the colon and rectum in anaemic adults: a randomised controlled trial"),
     ("Atropine 0,05% eye drops for myopia", "Atropine 0.05% eye drops for myopia"), ("A 30-second chair stand test", "A 30 second chair stand test"),
+    ("αvβ3 integrin in bone metastasis of breast cancer", "alphavbeta3 integrin in bone metastasis of breast cancer"),
     ("Falls and the 30-second chair stand test in older adults", "Falls and the 30-s chair stand test in older adults")])
 def test_19_control_one_title_written_twice(a, b):
     both_ways(a, b, "agree")
@@ -320,7 +321,8 @@ def test_19_control_one_title_written_twice(a, b):
 @pytest.mark.parametrize("first,second", [
     ("Laparoscopic surgery for colon cancer", "Laparoscopic surgery for rectal cancer"), ("Hernia repair in men", "Hernia repair in women"),
     ("Apolipoprotein A-I and plasma triglycerides in men", "Apolipoprotein A-IV and plasma triglycerides in men"),
-    ("Management of diverticulitis", "Management of appendicitis"), ("Statins in primary prevention of stroke", "Aspirin in primary prevention of stroke"), ("Atropine 5% for myopia", "Atropine 0.5% for myopia")])
+    ("Management of diverticulitis", "Management of appendicitis"), ("Statins in primary prevention of stroke", "Aspirin in primary prevention of stroke"), ("Atropine 5% for myopia", "Atropine 0.5% for myopia"),
+    ("HER2 in gastric cancer", "EGFR in gastric cancer"), ("SGLT2 inhibitors and stroke", "COX2 inhibitors and stroke"), ("First results of hernia repair", "Late results of hernia repair")])
 @pytest.mark.parametrize("kind", ["pmid", "arxiv_id"])
 async def test_18_title_and_second_identifier_of_one_paper_with_the_doi_of_another(cache, first, second, kind):
     one, two = dict(A, title=first, pmid=None, arxiv=None), dict(NO_DOI, title=second, pmid="77777777", arxiv="2107.00007", s2="s27", oa="W7")
@@ -330,7 +332,7 @@ async def test_18_title_and_second_identifier_of_one_paper_with_the_doi_of_anoth
 
 
 @pytest.mark.parametrize("a,b,expected", [
-    ("Surgery for anaemia", "Surgery for anemia", False), ("Use of sulphate", "Use of sulfate", False), ("A trial of iron", "Trials of iron", False),
+    ("IV iron in men", "Intravenous iron in men", False), ("CD8 cells in sepsis", "Regulatory cells in sepsis", True), ("Surgery for anaemia", "Surgery for anemia", False), ("Use of sulphate", "Use of sulfate", False), ("A trial of iron", "Trials of iron", False),
     ("Colon cancer", "Colon cancer: a review", False), ("Healthcare for men", "Health care for men: a programme", False), ("Pre-operative iron", "Preoperative iron: a review", False), ("Stage III cancer", "Stage 3 cancer", False), ("Open vs closed surgery", "Open versus closed surgery: a trial", False), ("Screening programme", "Screening program: results", False), ("Hernia in men", "Hernia in women", True), ("Hypertension", "Hypotension", True)])
 def test_18_different_words(a, b, expected):
     assert input_check._different_words(a, b) is input_check._different_words(b, a) is expected

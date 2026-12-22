@@ -342,8 +342,8 @@ _TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "sev
          "twentieth": 20, "thirtieth": 30, "fortieth": 40, "fiftieth": 50}
 _NUMBER_WORDS = {**{w: n for n, w in enumerate(_UNITS)}, **{w: n for n, w in enumerate(_ORDINALS)}, **_TENS}
 _ROMAN_RE = re.compile(r"(x{0,3})(ix|iv|v?i{0,3})[a-c]?")
-# "v" is also versus, "x" times, "iv" intravenous, and "second" after a number a unit of time. They are numbers after a word that is counted;
-# elsewhere only the other title can tell (see _numbers_of_both).
+# "v" is also versus, "x" times, "iv" intravenous, and "second" after a number a unit of time.
+# They are numbers after a word that is counted; elsewhere only the other title can tell (see _numbers_of_both).
 _UNSURE = {"v": "5", "x": "10", "iv": "4", "second": "2"}
 _NOT_ROMAN = frozenset(("via", "vic"))
 _COUNTED = frozenset("part factor type phase stage grade class chapter volume vol section group level book zone nerve complex collagen angiotensin".split())
@@ -399,7 +399,13 @@ def title_numbers(title: str | None) -> list[str]:
 
 
 def is_number(word: str) -> bool:
-    return bool(_read_numbers(word))
+    """True for "10", "ten" and "iv", not for "HER2"."""
+    return (word.isalpha() or word.isdigit()) and bool(_read_numbers(word))
+
+
+def is_known_number(word: str, title: str) -> bool:
+    """True for a number that the title has too, and for one that may be none ("iv")."""
+    return is_number(word) and all(not sure or value in title_numbers(title) for value, sure in _read_numbers(word))
 
 
 def _numbers_of_both(a: str | None, b: str | None) -> tuple[list[str], list[str]]:
