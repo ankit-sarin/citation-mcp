@@ -883,6 +883,11 @@ async def _decide_by_title(citation: dict, run: _Run, check: dict) -> dict:
         _note_missing(result, check, run)
         return {**result, "check": check}
 
+    if title and citation.get("year") is not None and not run.degraded:
+        retried = await _retry_without_year(citation, run, check)
+        if isinstance(retried, dict):
+            return retried
+        matches.possible.extend(retried)
     result = _no_match(matches)
     possible = matches.best_possible()
     if possible:
@@ -930,6 +935,39 @@ def _review_reasons(citation: dict, result: dict, check: dict, run: _Run) -> Non
         result["requires_review"] = True
         check["status"] = input_check.REVIEW
         run.warnings.append({"source": "input_check", "level": "warning", "message": "; ".join(reasons)})
+
+
+async def _retry_without_year(citation: dict, run: _Run, check: dict) -> dict | list[tuple[float, dict, dict]]:
+    """v1.1.0 (CM-112B g): the year filter hides a paper cited with a wrong year. Search once
+    more without it. Returns the result when a record's title agrees, else the candidates whose
+    titles are only similar."""
+    searched = await _search_titles(citation, run, without_year=True)
+    matches = _match_titles({k: v for k, v in citation.items() if k != "year"}, searched)
+    title = citation["title"]
+    accepted = {n: a for n, a in matches.accepted.items() if input_check.first_author_agrees(citation, [a[1]])}
+    if accepted:
+        best_db = max(accepted, key=lambda n: accepted[n][0]["confidence"])
+        result = _merged(accepted, best_db, run.warnings)
+        years = [r["year"] for r in result["records"] if r.get("year")]
+        off = bool(years) and all(abs(citation["year"] - y) > 1 for y in years)
+        check["status"] = input_check.YEAR_CONFLICT if off else input_check.REVIEW
+        check["title_search"] = _title_search_report(citation, searched, run, accepted[best_db][1])
+        _needs_review(result, f"the paper was found only without the supplied year; the record says {min(years) if years else 'no year'}", run.warnings)
+        _note_missing(result, check, run)
+        return {**result, "check": check}
+    if not matches.accepted:
+        check["title_search"] = _title_search_report(citation, {**run.by_title, **searched}, run, None)
+        return matches.possible
+    # The title agrees, but there is no author to confirm it, or another one.
+    record = max(matches.accepted.values(), key=lambda a: a[0]["confidence"])[1]
+    result = _no_match(matches)
+    result["records"] = [record]
+    check["status"] = input_check.YEAR_CONFLICT
+    check["title_search"] = _title_search_report(citation, searched, run, record)
+    run.warnings.append({"source": "input_check", "level": "warning", "message":
+                         "a record with this title but another year was found and not accepted; see input_check.title_search"})
+    _note_missing(result, check, run)
+    return {**result, "check": check}
 
 
 # ---------------------------------------------------------------------------

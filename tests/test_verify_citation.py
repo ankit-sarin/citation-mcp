@@ -108,16 +108,36 @@ async def test_fixture_2_metadata_clean(multi_db, cache):
 # ---------------------------------------------------------------------------
 
 
+def _with_year_filter(handler, param, window):
+    """The databases apply the year window they are sent; the plain fakes ignore it."""
+    empty = {"message": {"items": []}, "results": [], "data": [], "esearchresult": {"idlist": []}}
+
+    def handle(request):
+        return httpx.Response(200, json=empty) if window in request.url.params.get(param, "") else handler(request)
+    return handle
+
+
 async def test_fixture_3_wrong_year(multi_db, cache):
+    """Until v1.1.0 the fakes returned the paper although it lies outside the year window sent,
+    and the test expected a miss. The services return nothing, and since v1.1.0 (CM-112B g) the
+    paper is found by a second search without the year and flagged."""
+    clients = {
+        "crossref": make_mock_crossref_client(_with_year_filter(polack_crossref_handler, "filter", "from-pub-date:2014")),
+        "pubmed": make_mock_pubmed_client(_with_year_filter(polack_pubmed_handler, "term", "2014:2016[PDAT]")),
+        "openalex": make_mock_openalex_client(_with_year_filter(polack_openalex_handler, "filter", "publication_year:2014")),
+        "semantic_scholar": make_mock_s2_client(_with_year_filter(polack_s2_handler, "year", "2014-2016")),
+        "arxiv": multi_db["arxiv"],
+    }
     input_citation = {
         "title": POLACK_TITLE,
         "authors": ["Polack, Fernando P."],
         "year": 2015,
     }
-    result = await verify_citation(input_citation, cache=cache, **_call_kwargs(multi_db))
-    assert result["verified"] is False
-    assert result["match_quality"] == "none"
-    assert result["score_breakdown"]["rejected_by"] == "year_off_by_more_than_one"
+    result = await verify_citation(input_citation, cache=cache, **_call_kwargs(clients))
+    assert result["verified"] is True and result["requires_review"] is True
+    assert result["match_quality"] == "medium"
+    assert result["input_check"]["status"] == "year_conflict"
+    assert result["input_check"]["differences"]["year"] == {"supplied": 2015, "record": 2020}
 
 
 # ---------------------------------------------------------------------------
