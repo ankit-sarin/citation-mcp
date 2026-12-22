@@ -27,12 +27,23 @@ Correctness release. Verified results from earlier versions need care; read the 
   `match_quality: "conflict"`, `requires_review: true`. `canonical` is the identifier's record,
   and a search by title is reported in `input_check.title_search`. The same applies when two
   supplied identifiers belong to different works.
+  When only OpenAlex or Semantic Scholar gives the DOI's record another PMID, PubMed's own
+  record of the supplied PMID is compared by title first: review if it agrees, else conflict.
 - **An identifier nobody holds no longer ends the search.** The citation is searched by title. A
   match is `verified: true` for review, at most "medium", with status `identifier_not_found`.
   When a lookup failed, the result says that the identifier could not be checked instead.
 - **A match without an identifier needs an agreeing title.** A title that only resembles the
   record's is reported as "low" and not verified. A different first author, a record without
   a year, or a title of fewer than four words on its own sets `requires_review`.
+- **Titles that differ in a number, or in a Greek letter, do not agree** and go to review:
+  "statistics, 2020" and "statistics, 2021", interferon-α and interferon-γ.
+- **A notice is not the work it is about.** The record of a correction, erratum, comment, reply,
+  retraction notice or expression of concern goes to review when the supplied title is the
+  original work's. A record whose title carries a mark such as "RETRACTED:" is the work itself:
+  it agrees, with a warning that names the mark.
+- **Notation no longer matters when titles are compared**: Greek letters as symbols or words,
+  markup tags, HTML entities, and sub- and superscripts (CO2, CO₂, CO<sub>2</sub>, CO(2)), and
+  numbers as digits, Roman numerals or words.
 - **A paper cited with a wrong year is found.** A miss that carries a year is searched once
   more without it. The paper is verified for review when title and first author agree.
 - **Database failures are visible.** A reply that cannot be read, a reply of the wrong shape, a

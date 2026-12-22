@@ -30,15 +30,22 @@ which lists what differs, and look at every result with `requires_review: true`.
   and small differences between databases. In a test of 50 real titles altered by replacing a
   word or two so that the meaning changed, 30 still agreed and 20 were sent to review.
   `input_check.title_differences` showed the changed words in all 50.
-- **A short title contained in a longer one can pass** as the same title.
-- **The words of a short title found scattered in a longer one can pass** too, because the
-  comparison of a short with a long title does not look at word order.
-- **A comment or correction can pass** as the paper it names in its title, and the other way round.
-- **A translated title can be called a conflict** when no database holds the title in the
-  language supplied. Original-language titles that Crossref and PubMed keep in separate fields
-  are not read.
-- **Symbols written out** (alpha for α) can lower the similarity enough to need review, or to
-  miss a match when no identifier is supplied.
+- **A shortened title can pass** as the longer one when its words, at least three, stand
+  together and in order in it, also when the part left out is a number ("statistics" for
+  "statistics, 2021"). Titles in which each has a number or a Greek letter that the other
+  lacks go to review. A single different Latin letter ("hepatitis B" and "hepatitis C") does not show.
+- **A correction, comment, reply or retraction notice** is recognised by its title ("Correction
+  to: ...") or by its type in PubMed or OpenAlex, and goes to review when you supply the title
+  of the original work. A notice that neither marks, or in a rare form of words, is not recognised.
+- **A paper cited by its original-language title** is called a conflict, or is not found, when no
+  database holds the title in that language. Titles that Crossref and PubMed keep in separate
+  fields for the original language are not read. Cite the title the databases use, usually the English one.
+- **Some forms of author names do not match**: a letter written as two (Müller and Mueller) or
+  replaced (Sørensen and Sorensen), a suffix after the initials ("DeVita VT Jr"), and "et al."
+  as the only author. The effect is a difference in `input_check` or a review, or a miss when no
+  identifier is supplied and the title is not close.
+- **Two DOIs of one paper**, or a preprint's DOI beside the PMID of the published version, are
+  reported as a conflict between identifiers.
 - **A bare identifier is only looked up.** With no title supplied, nothing shows that it is the
   identifier you meant.
 - **Authors, year and journal** that differ are listed in `input_check.differences`. By

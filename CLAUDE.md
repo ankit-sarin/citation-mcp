@@ -575,15 +575,26 @@ identifier points to a different work. It does not mean every supplied field is 
 The rulings and measurements are in `docs/READOUT_CM112A.md` and `docs/READOUT_CM112B.md`.
 
 - **Rule P** (`title_rule.py`, pure): agree at similarity 0.90, by the subtitle allowance, or by
-  containment at 0.98 with at least three words; conflict below 0.70 with rescoring below 0.90;
-  review otherwise. The cut-offs were fixed on measured samples. Do not tune them to one case.
+  containment of consecutive words, at least three; conflict below 0.70 with rescoring below
+  0.90; review otherwise, and when titles that would agree differ in a number or a Greek letter. The cut-offs were fixed on measured samples. Do not tune them to one case.
+- **`title_text.py`** (pure, CM-112C) prepares titles: entities, markup, Greek letters, and the two
+  kinds of addition that matter. A *mark* ("RETRACTED:") is removed before comparison and named in a
+  warning. A *notice* ("Correction to:", or a PubMed or OpenAlex type) is another publication
+  and goes to review; `notice_beside` calls a title a notice only when the other title lacks the
+  words that make it one ("dose-response" is not a reply).
+- **Numbers and Greek letters** are compared in `scoring.py` (`title_numbers_differ`,
+  `one_more_number`, `same_but_for_notation`): Roman numerals, number words, decimals and order
+  count. "v", "x" and "iv" are numbers only after a counted word or when the other title shows it.
+  Whatever a title comparison reads beyond `normalize_title` must also enter `cache._read_from`.
+- **A PMID given only by OpenAlex or Semantic Scholar** does not make a conflict by itself:
+  PubMed's record of the supplied PMID is compared by title (CM-112C R3).
 - **`input_check.py`** (pure) compares the supplied fields with the record. It never changes `verified`.
 - **`server.py`**: `_decide` chooses between `_decide_by_identifier` and `_decide_by_title`.
   `_look_up` asks for identifiers, `_search_titles` searches, `_retry_without_year` runs once.
 - **Follow-up searches** leave Semantic Scholar out (its request limit) and obey the pacers and the
   call deadline.
 - **One work per result.** `_one_work`, `input_check.contradicts` and `title_numbers_differ` keep a
-  record with another DOI, PMID or title number out of the merge. A preprint DOI beside a publisher's
+  record with another DOI, PMID or title number than any record already kept out of the merge. A preprint DOI beside a publisher's
   DOI is the one exception (the earliest-year rule needs both).
 - **A failure is never a miss.** `databases/_reply.py` rejects a reply of the wrong shape, and the
   database goes into `databases_failed`.
