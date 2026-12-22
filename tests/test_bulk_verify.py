@@ -61,8 +61,9 @@ async def test_bulk_results_in_input_order(crossref, cache):
     out = await bulk_verify_citations(citations, crossref, cache)
     assert len(out["results"]) == 5
     for r in out["results"]:
-        # Layer 2 picks up title+author+year+journal → high.
-        assert r["match_quality"] == "high"
+        # The database holds none of these DOIs. The title search finds the paper, which
+        # needs review and is at most "medium" since v1.1.0 (CM-112B e; "high" before).
+        assert r["match_quality"] == "medium" and r["requires_review"] is True
 
 
 async def test_bulk_empty_list_errors(crossref, cache):

@@ -710,6 +710,8 @@ async def _decide(citation: dict, supplied: list[str], run: _Run) -> dict:
     # The first supplied identifier that a database holds decides which record to compare.
     for kind in supplied:
         held = run.holders(kind, citation[kind])
+        if not held and check["not_found"]:
+            held = await _look_up(kind, citation[kind], run)
         if held:
             check["kind"] = kind
             return await _decide_by_identifier(citation, supplied, kind, held, run, check)
@@ -717,7 +719,6 @@ async def _decide(citation: dict, supplied: list[str], run: _Run) -> dict:
             check["not_checked"].append(kind)
             break
         check["not_found"].append(kind)
-        break
     return await _decide_by_title(citation, run, check)
 
 
@@ -817,6 +818,7 @@ async def _decide_by_identifier(
         result["requires_review"] = True
         run.warnings.append({"source": "input_check", "level": "warning", "message":
                              f"the supplied title or identifiers match the record of the {_ID_NAMES[kind]} only in part"})
+    _note_missing(result, check, run)
     return {**result, "check": check}
 
 
@@ -837,21 +839,49 @@ async def _compare_identifier(kind: str, value: Any, records: list[dict], run: _
     return ("not_checked" if run.not_answered(kind) else "not_found"), None
 
 
+def _note_missing(result: dict, check: dict, run: _Run) -> None:
+    """A match beside an identifier that no database holds, or that could not be looked up."""
+    for key, status, text in (("not_checked", input_check.NOT_CHECKED, "could not be looked up because a database did not answer"),
+                              ("not_found", input_check.NOT_FOUND, "was not found in any database that was asked")):
+        if check[key]:
+            names = " and ".join(_ID_NAMES[k] for k in check[key])
+            check["status"] = status
+            _needs_review(result, f"the supplied {names} {text}", run.warnings)
+
+
 async def _decide_by_title(citation: dict, run: _Run, check: dict) -> dict:
     """No identifier was supplied, or none was found: the supplied title decides."""
     title = citation.get("title")
     for name, records in run.looked_up.items():  # answered with a record under another identifier
         if records:
             run.by_title.setdefault(name, records)
+    missing = check["not_found"]
+    if missing and not check["not_checked"] and title:
+        run.by_title.update(await _search_titles(citation, run))
+        check["title_search"] = _title_search_report(citation, run.by_title, run, None)
     matches = _match_titles(citation, run.by_title)
     if matches.accepted:
         accepted = {n: matches.accepted[n] for n in run.clients if n in matches.accepted}
         best_db = max(accepted, key=lambda n: accepted[n][0]["confidence"])
         result = _merged(accepted, best_db, run.warnings)
         check["status"] = input_check.AGREES
+        if check["title_search"]:
+            check["title_search"]["record"] = input_check.brief(accepted[best_db][1], title)
+        if check["not_checked"] and any(
+                input_check.values_held(result["records"], k) for k in check["not_checked"]):
+            # The record carries another value of an identifier that could not be looked up, so
+            # the supplied one may belong to a different work.
+            check["title_search"] = _title_search_report(citation, run.by_title, run, accepted[best_db][1])
+            miss = _no_match(matches)
+            miss.update(match_quality="low", requires_review=True, records=[accepted[best_db][1]])
+            _note_missing(miss, check, run)
+            return {**miss, "check": check}
+        _note_missing(result, check, run)
         return {**result, "check": check}
 
     result = _no_match(matches)
+    if check["not_checked"] or missing:
+        _note_missing(result, check, run)
     return {**result, "check": check}
 
 
