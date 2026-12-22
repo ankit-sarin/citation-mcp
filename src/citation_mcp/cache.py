@@ -11,7 +11,9 @@ from typing import Any
 
 import aiosqlite
 
+from .title_text import clean_title_text, split_mark, split_notice
 from .scoring import (
+    title_numbers,
     _title_main_part,
     _author_to_string,
     _normalize_arxiv,
@@ -46,7 +48,12 @@ def _plain(v: Any) -> str:
 
 def _main_title(title: str) -> str:
     main = _title_main_part(title)
-    return normalize_title(main) if main != title else ""
+    return normalize_title(main) if main != clean_title_text(title) else ""
+
+
+def _read_from(title: str) -> list:
+    numbers = title_numbers(title)
+    return [split_notice(title)[1], split_mark(title)[1], numbers if numbers != title_numbers(normalize_title(title)) else None]
 
 
 def make_cache_key(input_citation: dict) -> str:
@@ -69,6 +76,8 @@ def make_cache_key(input_citation: dict) -> str:
         "title": normalize_title(_plain(input_citation.get("title"))),
         # v1.1.0: the subtitle allowance depends on where the main title ends.
         **({"main": main} if (main := _main_title(_plain(input_citation.get("title")))) else {}),
+        # What the title rule reads from punctuation, case and order, which "title" does not keep.
+        **({"read": read} if any(read := _read_from(_plain(input_citation.get("title")))) else {}),
         "authors": [normalize_author_surname(_author_to_string({k: _plain(v) for k, v in a.items()} if isinstance(a, dict) else a))
                     for a in (authors if isinstance(authors, (list, tuple, str)) else [authors])],
         "year": _plain(input_citation.get("year")),

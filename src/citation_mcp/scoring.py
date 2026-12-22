@@ -333,27 +333,72 @@ def _title_main_part(title: str) -> str:
     return title[: m.start()] if m else title
 
 
-_NUMBER_WORDS = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8", "ix": "9", "x": "10",
-                 "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7", "eight": "8",
-                 "nine": "9", "ten": "10", "eleven": "11", "twelve": "12"}
+_UNITS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+          "seventeen eighteen nineteen").split()
+_ORDINALS = ("zeroth first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth "
+             "fifteenth sixteenth seventeenth eighteenth nineteenth").split()
+_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+         "twentieth": 20, "thirtieth": 30, "fortieth": 40, "fiftieth": 50}
+_NUMBER_WORDS = {**{w: n for n, w in enumerate(_UNITS)}, **{w: n for n, w in enumerate(_ORDINALS)}, **_TENS}
+_ROMAN_RE = re.compile(r"(x{0,3})(ix|iv|v?i{0,3})[a-c]?")
+# "v" is also versus, "x" times, "iv" intravenous: numbers only after a word that is counted.
+_ALSO_WORDS = frozenset(("v", "x", "iv", "via", "vic"))
+_COUNTED = frozenset("part factor type phase stage grade class chapter volume vol section group level book zone nerve complex collagen angiotensin".split())
+_NUMBER_OR_WORD_RE = re.compile(r"\d+(?:[.·]\d+)?|[a-z]+")
 
 
-def _telling_words(title: str | None) -> tuple[set[str], set[str]]:
-    """The numbers in a title (digits, Roman numerals and number words) and its Greek letters."""
-    words = re.findall(r"\d+|[a-z]+", work_title(title))
-    return ({_NUMBER_WORDS.get(w) or w.lstrip("0") or "0" for w in words if w.isdigit() or w in _NUMBER_WORDS},
-            {w for w in words if w in GREEK_NAMES})
+def _roman(word: str) -> int | None:
+    m = _ROMAN_RE.fullmatch(word)
+    if not m or not (m[1] or m[2]):
+        return None
+    return 10 * len(m[1]) + ({"ix": 9, "iv": 4}.get(m[2]) or 5 * m[2].count("v") + m[2].count("i"))
 
 
-def title_numbers(title: str | None) -> set[str]:
-    return _telling_words(title)[0]
+def title_numbers(title: str | None) -> list[str]:
+    """The numbers in a title in order: digits, Roman numerals to 39 (also "IIIa"), and number
+    words and ordinals."""
+    text = spell_greek(_nfkd_fold(clean_title_text(split_mark(title or "")[0])).lower())
+    numbers: list[str] = []
+    before, tens = "", False
+    for word in _NUMBER_OR_WORD_RE.findall(text):
+        value: Any = None
+        if word[0].isdigit():
+            value = word.replace("·", ".").lstrip("0") or "0"
+        elif word in _NUMBER_WORDS:
+            value = _NUMBER_WORDS[word]
+            if tens and 0 < value < 10:
+                value += int(numbers.pop())
+        elif word in ("hundred", "thousand"):
+            factor = 100 if word == "hundred" else 1000
+            value = int(numbers.pop()) * factor if numbers and numbers[-1].isdigit() and (before in _NUMBER_WORDS or before.isdigit()) else factor
+        elif word not in _ALSO_WORDS or (before in _COUNTED and word in ("v", "x", "iv")):
+            value = _roman(word)
+        if value is not None:
+            numbers.append(str(value))
+        before, tens = word, word in _TENS
+    return numbers
+
+
+def title_greek(title: str | None) -> list[str]:
+    """The Greek letters in a title in order. "mu" is left out: it is mostly the micro sign."""
+    return [w for w in work_title(title).split() if w in GREEK_NAMES and w != "mu"]
+
+
+def _within(short: list[str], long: list[str]) -> bool:
+    rest = iter(long)
+    return all(any(x == y for y in rest) for x in short)
 
 
 def title_numbers_differ(a: str | None, b: str | None) -> bool:
     """True when each title has a number, or a Greek letter, that the other lacks: "statistics,
     2020" and "statistics, 2021", "part I" and "part II", "interferon-α" and "interferon-γ".
     Such titles do not agree, and such records are not merged (v1.1.0)."""
-    return any(not (x <= y or y <= x) for x, y in zip(_telling_words(a), _telling_words(b)))
+    return any(not _within(x, y) and not _within(y, x) for x, y in (
+        (title_numbers(a), title_numbers(b)), (_all_greek(a), _all_greek(b))))
+
+
+def _all_greek(title: str | None) -> list[str]:
+    return [w for w in work_title(title).split() if w in GREEK_NAMES]
 
 
 def subtitle_allowance(title_a: str | None, title_b: str | None) -> bool:

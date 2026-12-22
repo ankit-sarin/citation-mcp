@@ -21,11 +21,12 @@ from .scoring import (
     title_numbers_differ,
 )
 from .title_rule import AGREE, CONFLICT, REVIEW as TITLE_REVIEW, best_title, title_differences
-from .title_text import split_notice
+from .title_text import notice_beside, split_notice
 
 IDENTIFIERS = ("doi", "pmid", "arxiv_id")
 # arXiv, bioRxiv and medRxiv, Research Square, Preprints.org, SSRN, OSF.
-_PREPRINT_DOIS = ("10.48550/", "10.1101/", "10.21203/", "10.20944/", "10.2139/ssrn", "10.31219/", "10.31234/")
+# 10.1101 is also the prefix of Cold Spring Harbor Laboratory Press journals.
+_PREPRINT_DOI_RE = re.compile(r"10\.(?:48550|21203|20944|31219|31234)/|10\.2139/ssrn|10\.1101/(?:\d{4}\.\d\d\.\d\d\.)?\d{6,8}(?:v\d+)?$")
 _NORMALIZE = {"doi": normalize_doi, "pmid": _normalize_pmid, "arxiv_id": _normalize_arxiv}
 
 # Values of input_check.status, besides None (nothing was found to compare with).
@@ -58,10 +59,25 @@ def notice_of(record: dict) -> str | None:
 
 
 def is_notice_for(title: Any, records: Iterable[dict]) -> str | None:
-    """The kind of notice ``records`` describe when ``title`` is not itself that of a notice."""
-    if not isinstance(title, str) or split_notice(title)[1]:
+    """The kind of notice ``records`` describe when ``title`` is not that of such a notice."""
+    if not isinstance(title, str):
         return None
-    return next((kind for r in records if (kind := notice_of(r))), None)
+    own = split_notice(title)[1]
+    for r in records:
+        kind = r.get("notice")
+        if kind and kind != own:
+            return kind
+        if not kind and r.get("title") and (kind := notice_beside(r["title"], title)):
+            return kind
+    return None
+
+
+def only_one_is_a_notice(a: dict, b: dict) -> bool:
+    """True when one record is a notice and the other is not, or is one of another kind."""
+    if a.get("notice") or b.get("notice"):
+        return notice_of(a) != notice_of(b)
+    s, t = a.get("title"), b.get("title")
+    return bool(s and t and (notice_beside(s, t) or notice_beside(t, s)))
 
 
 def contradicts(record: dict, records: Iterable[dict]) -> bool:
@@ -77,14 +93,26 @@ def contradicts(record: dict, records: Iterable[dict]) -> bool:
         linked = linked or own in held
     if linked:
         return False
-    if records and all(notice_of(r) != notice_of(record) for r in records):
+    if records and all(only_one_is_a_notice(r, record) for r in records):
         return True
     titles = [r["title"] for r in records if r.get("title")]
     return bool(record.get("title") and titles) and all(title_numbers_differ(record["title"], t) for t in titles)
 
 
 def is_preprint_doi(value: Any) -> bool:
-    return identifier_key("doi", value).startswith(_PREPRINT_DOIS)
+    return bool(_PREPRINT_DOI_RE.match(identifier_key("doi", value)))
+
+
+def another_work(record: dict, kept: Iterable[dict]) -> bool:
+    """True when ``record`` contradicts any one of ``kept``. A preprint DOI beside a publisher's is
+    the exception: those two are one work, as before."""
+    for reference in kept:
+        other = record
+        if is_preprint_doi(record.get("doi")) != is_preprint_doi(reference.get("doi")):
+            other = {**record, "doi": None}
+        if contradicts(other, [reference]):
+            return True
+    return False
 
 
 def same_work(records: list[dict], other: dict, other_kind: str) -> str:
@@ -98,7 +126,7 @@ def same_work(records: list[dict], other: dict, other_kind: str) -> str:
     """
     best = best_title(other.get("title"), [r.get("title") for r in records])
     verdict = best[0] if best else TITLE_REVIEW
-    if verdict == AGREE and notice_of(other) != notice_of(records[0]):
+    if verdict == AGREE and only_one_is_a_notice(other, records[0]):
         verdict = TITLE_REVIEW
     dois = values_held(records, "doi")
     own = identifier_key("doi", other.get("doi"))

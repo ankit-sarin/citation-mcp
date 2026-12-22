@@ -423,7 +423,9 @@ def _usable_input(citation: dict) -> tuple[dict, list[dict]]:
             out[key] = value
 
     for key in list(out):
-        if out[key] is None or out[key] == "" or out[key] == []:
+        if isinstance(out[key], (list, tuple)) and key == "authors":
+            out[key] = [a for a in out[key] if not (a is None or isinstance(a, str) and not a.strip())]
+        if out[key] is None or out[key] == [] or isinstance(out[key], str) and not out[key].strip():
             del out[key]
     if "doi" in out:
         use("doi", normalize_doi(str(out["doi"])) or None, "DOI")
@@ -619,24 +621,25 @@ def _merged(matched: dict[str, tuple[dict, dict]], best_db: str, warnings: list[
     }
 
 
-def _one_work(accepted: dict[str, tuple[dict, dict]], warnings: list[dict]) -> tuple[dict[str, tuple[dict, dict]], str]:
-    """Title-search matches reduced to the best one's work, and the database that gave it.
-
-    v1.1.0: a record with another DOI or PMID is another record, however alike the titles. A
-    preprint DOI beside a publisher's is the exception: those two are merged, as before."""
-    best_db = max(accepted, key=lambda n: (accepted[n][0]["confidence"], accepted[n][0]["score_breakdown"]["title_sim"]))
-    best = accepted[best_db][1]
-    kept = {}
+def _one_work(accepted: dict[str, tuple[dict, dict]], warnings: list[dict],
+              kept: dict[str, tuple[dict, dict]] | None = None) -> dict[str, tuple[dict, dict]]:
+    """``kept`` (the best match, or a second identifier's record) and those of ``accepted`` that are the
+    same work. v1.1.0: a record with another DOI or PMID than any record already kept is another
+    work, however alike the titles; so is a notice, or another part or edition."""
+    kept = dict(kept or {})
     for name, (score, record) in accepted.items():
-        other, reference = dict(record), dict(best)
-        if input_check.is_preprint_doi(record.get("doi")) != input_check.is_preprint_doi(best.get("doi")):
-            other["doi"] = None
-        if input_check.contradicts(other, [reference]):
+        if name in kept:
+            continue
+        if input_check.another_work(record, [r for _, r in kept.values()]):
             warnings.append({"source": "merge", "level": "warning",
                              "message": f"excluded_{name}_record_is_another_work_with_a_similar_title"})
         else:
             kept[name] = (score, record)
-    return kept, best_db
+    return kept
+
+
+def _best_match(accepted: dict[str, tuple[dict, dict]]) -> str:
+    return max(accepted, key=lambda n: (accepted[n][0]["confidence"], accepted[n][0]["score_breakdown"]["title_sim"]))
 
 
 def _needs_review(result: dict, note: str, warnings: list[dict]) -> None:
@@ -773,7 +776,8 @@ async def _look_up(kind: str, value: Any, run: _Run) -> dict[str, dict]:
     """One more request for a second identifier: a PMID at PubMed. An arXiv ID was already
     asked for in the first round. Semantic Scholar is left out, as in every follow-up."""
     if kind == "pmid" and "pubmed" in run.clients:
-        run.asked[kind] = {"pubmed"}
+        # Semantic Scholar is not asked here, but when it already failed "not found" is not certain.
+        run.asked[kind] = {"pubmed"} | ({"semantic_scholar"} if run.broken("semantic_scholar") else set())
         if not run.broken("pubmed"):
             for name, (_, records) in (await run.fetch({kind: value}, ["pubmed"])).items():
                 run.looked_up[name] = run.looked_up.get(name, []) + records
@@ -817,10 +821,18 @@ async def _decide_by_identifier(
 
     # The other supplied identifiers must not belong to a different work.
     clash: dict | None = None
+    apart: list[tuple[str, Any]] = []
     for other in supplied[supplied.index(kind) + 1:]:
         outcome, record = await _compare_identifier(other, citation[other], records, run)
         if outcome == title_rule.AGREE:
             continue
+        if outcome == title_rule.REVIEW:
+            if title and verdict != title_rule.AGREE and title_verdict(title, record.get("title")) == title_rule.AGREE \
+                    and not input_check.is_notice_for(title, [record]):
+                outcome = title_rule.CONFLICT  # the title and this identifier name the same, other work
+            elif input_check.only_one_is_a_notice(record, records[0]) or best_title(
+                    record.get("title"), [r.get("title") for r in records])[0] != title_rule.AGREE:
+                apart.append((other, citation[other]))  # not merged into the result
         if outcome in ("not_found", "not_checked"):
             check[outcome].append(other)
             continue
@@ -860,8 +872,14 @@ async def _decide_by_identifier(
     # Databases that were searched by title add their record when it is the same work. So does
     # one that was asked for the identifier and answered with a record under another one.
     by_title = {n: c for n, c in run.by_title.items() if n not in matched}
-    matched.update(_match_titles(citation, by_title, exclude=lambda r: input_check.contradicts(r, records)).accepted)
-    matched.update(_match_titles(citation, {n: c for n, c in run.looked_up.items() if n not in matched}).accepted)
+    def refused(record: dict) -> bool:
+        return any(input_check.carries(record, k, v) for k, v in apart)
+
+    # The second identifier's records were compared with the first one's above; what was found by
+    # title was not, and must not contradict any record that is kept.
+    added = _match_titles(citation, {n: c for n, c in run.looked_up.items() if n not in matched}, exclude=refused).accepted
+    matched.update(_one_work(_match_titles(
+        citation, by_title, exclude=lambda r: refused(r) or input_check.contradicts(r, records)).accepted, run.warnings, added))
     result = _merged({n: matched[n] for n in run.clients if n in matched}, best_db, run.warnings)
     if any(input_check.values_held(records, k) for k in supplied[:supplied.index(kind)] if k in check["not_checked"]):
         # The record carries another value of an identifier that could not be looked up, so the
@@ -895,10 +913,19 @@ async def _compare_identifier(kind: str, value: Any, records: list[dict], run: _
     def elsewhere(holders: dict[str, dict]) -> dict[str, dict]:
         return {n: r for n, r in holders.items() if not any(r is known for known in records)}
 
-    found = elsewhere(run.holders(kind, value)) or elsewhere(await _look_up(kind, value, run))
-    if found:
-        record = next(iter(found.values()))
-        return input_check.same_work(records, record, kind), record
+    found = elsewhere(run.holders(kind, value))
+    record = found.get("pubmed") or next(iter(found.values()), None)
+    outcome = input_check.same_work(records, record, kind) if record else None
+    if record is None or (kind == "pmid" and "pubmed" not in found and outcome != title_rule.AGREE):
+        # Another database's record does not settle whose PMID it is; PubMed's does.
+        asked = elsewhere(await _look_up(kind, value, run))
+        own = asked.get("pubmed") or next(iter(asked.values()), None)
+        if record is None or "pubmed" in asked:
+            record, outcome = own, input_check.same_work(records, own, kind) if own else None
+        elif not held and run.not_answered(kind):
+            return "not_checked", None
+    if record:
+        return outcome, record
     if held:
         return title_rule.CONFLICT, None  # the record carries another value
     return ("not_checked" if run.not_answered(kind) else "not_found"), None
@@ -926,7 +953,9 @@ async def _decide_by_title(citation: dict, run: _Run, check: dict) -> dict:
         check["title_search"] = _title_search_report(citation, run.by_title, run, None)
     matches = _match_titles(citation, run.by_title)
     if matches.accepted:
-        accepted, best_db = _one_work({n: matches.accepted[n] for n in run.clients if n in matches.accepted}, run.warnings)
+        accepted = {n: matches.accepted[n] for n in run.clients if n in matches.accepted}
+        best_db = _best_match(accepted)
+        accepted = _one_work(accepted, run.warnings, {best_db: accepted[best_db]})
         result = _merged(accepted, best_db, run.warnings)
         check["status"] = input_check.AGREES
         _review_reasons(citation, result, check, run)
@@ -1010,7 +1039,8 @@ async def _retry_without_year(citation: dict, run: _Run, check: dict) -> dict | 
     title = citation["title"]
     accepted = {n: a for n, a in matches.accepted.items() if input_check.first_author_agrees(citation, [a[1]])}
     if accepted:
-        accepted, best_db = _one_work(accepted, run.warnings)
+        best_db = _best_match(accepted)
+        accepted = _one_work(accepted, run.warnings, {best_db: accepted[best_db]})
         result = _merged(accepted, best_db, run.warnings)
         years = [r["year"] for r in result["records"] if r.get("year")]
         off = bool(years) and all(abs(citation["year"] - y) > 1 for y in years)

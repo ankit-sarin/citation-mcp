@@ -21,8 +21,8 @@ from typing import Any, Iterable
 
 from rapidfuzz import fuzz
 
-from .scoring import _title_similarity, normalize_title, subtitle_allowance, title_numbers, title_numbers_differ, work_title
-from .title_text import split_notice
+from .scoring import _title_similarity, normalize_title, subtitle_allowance, title_greek, title_numbers, title_numbers_differ, work_title
+from .title_text import notice_beside, split_notice
 
 AGREE_SIMILARITY = 0.90
 CONFLICT_SIMILARITY = 0.70
@@ -54,8 +54,8 @@ def title_verdict(supplied: Any, record: Any) -> str | None:
     a, b = usable_title(supplied), usable_title(record)
     if a is None or b is None:
         return None
-    (rest_a, notice_a), (rest_b, notice_b) = split_notice(a), split_notice(b)
-    if notice_a != notice_b:
+    if notice_beside(a, b) or notice_beside(b, a):
+        rest_a, rest_b = split_notice(a)[0], split_notice(b)[0]
         # A notice and the work it is about share a title but are two publications.
         return CONFLICT if _verdict(a, b) == _verdict(rest_a, rest_b) == CONFLICT else REVIEW
     return _verdict(a, b)
@@ -72,8 +72,9 @@ def _verdict(a: str, b: str) -> str:
     if subtitle_allowance(a, b) or _contained(a, b):
         return REVIEW if title_numbers_differ(a, b) else AGREE
     if similarity >= AGREE_SIMILARITY:
-        # Neither is a shortened form of the other, so a number in only one of them counts too.
-        return REVIEW if title_numbers_differ(a, b) or title_numbers(a) != title_numbers(b) else AGREE
+        # Neither is a shortened form of the other, so a number or a
+        # Greek letter in only one of them counts too.
+        return REVIEW if title_numbers_differ(a, b) or title_numbers(a) != title_numbers(b) or title_greek(a) != title_greek(b) else AGREE
     if similarity < CONFLICT_SIMILARITY and _rescore(a, b) < CONFLICT_RESCORE:
         return CONFLICT
     return REVIEW
