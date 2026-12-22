@@ -457,6 +457,7 @@ V104_BULK_SUMMARY_KEYS = {"by_match_quality", "cache_hits", "elapsed_seconds", "
                           "verified", "with_warnings"}
 V104_RESOLVE_KEYS = {"databases_failed", "databases_queried", "from_type", "identifier",
                      "resolved", "warnings"}
+V110_RESOLVE_KEYS = V104_RESOLVE_KEYS | {"identifier_status"}  # v1.1.0 (CM-112B j)
 V104_RESOLVED_KEYS = {"arxiv", "doi", "openalex", "pmid", "semantic_scholar"}
 
 
@@ -474,5 +475,5 @@ async def test_t11_output_key_sets_unchanged(cache, polack_multi_db):
     assert set(b) == V104_BULK_KEYS
     assert set(b["summary"]) == V104_BULK_SUMMARY_KEYS
     assert all(set(x) == V110_VERIFY_KEYS for x in b["results"])
-    assert set(r) == V104_RESOLVE_KEYS
+    assert set(r) == V110_RESOLVE_KEYS
     assert set(r["resolved"]) == V104_RESOLVED_KEYS

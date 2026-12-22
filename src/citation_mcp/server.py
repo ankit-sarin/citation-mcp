@@ -35,6 +35,8 @@ from .databases.pubmed import _api_key as _ncbi_api_key
 from .databases.semantic_scholar import SemanticScholarClient
 from .scoring import (
     SAME_WORK_TITLE_FLOOR,
+    _normalize_arxiv,
+    _normalize_pmid,
     _title_similarity,
     clean_pmid,
     merge_canonical_records,
@@ -1091,10 +1093,34 @@ def _ids_from_record(rec: dict | None) -> dict:
     }
 
 
-def _merge_ids(base: dict, more: dict) -> None:
-    for k, v in more.items():
-        if v and not base.get(k):
-            base[k] = v
+# Order of preference when databases give different values for one identifier (v1.1.0). It does
+# not depend on which one answers first. A PMID is PubMed's own, so PubMed comes before Semantic
+# Scholar, the only other database that is asked by PMID.
+_RESOLVE_ORDER = ("crossref", "pubmed", "openalex", "semantic_scholar", "arxiv")
+_RESOLVE_NORMALIZE = {"doi": normalize_doi, "pmid": _normalize_pmid, "arxiv": _normalize_arxiv}
+
+
+def _same_id(kind: str, a: Any, b: Any) -> bool:
+    norm = _RESOLVE_NORMALIZE.get(kind, lambda v: v.strip().lower())
+    return norm(str(a)) == norm(str(b))
+
+
+def _merge_ids(base: dict, answers: dict[str, dict]) -> tuple[dict, list[dict]]:
+    """``base`` (the supplied identifier) completed from the databases' answers in the fixed order,
+    and a warning for every value that differs from the one kept."""
+    merged, warnings = dict(base), []
+    kept_from = {k: "input" for k, v in base.items() if v}
+    for db_name in _RESOLVE_ORDER:
+        for kind, value in answers.get(db_name, {}).items():
+            if not value:
+                continue
+            if not merged.get(kind):
+                merged[kind], kept_from[kind] = value, db_name
+            elif not _same_id(kind, merged[kind], value):
+                source = "the supplied value" if kept_from[kind] == "input" else f"{kept_from[kind]} gives {merged[kind]}, which"
+                warnings.append({"source": "resolve", "level": "warning", "message":
+                                 f"databases disagree on {kind}: {db_name} gives {value}; {source} is kept"})
+    return merged, warnings
 
 
 async def resolve_identifier(
@@ -1157,6 +1183,8 @@ async def _resolve_identifier(
             cached_filtered["resolved"] = {
                 k: cached["resolved"].get(k) for k in to_types
             }
+            # v1.1.0: marked as a cache hit, as verifyCitation does.
+            cached_filtered["warnings"] = list(cached.get("warnings") or []) + [{"source": "cache"}]
             return cached_filtered
 
     resolved: dict[str, str | None] = {k: None for k in _RESOLVE_TYPES}
@@ -1170,9 +1198,10 @@ async def _resolve_identifier(
     databases_failed: list[str] = []
 
     warnings: list[dict] = []
-    degraded = {"budget_skipped": False, "rate_limited": False, "found": False}  # v1.0.5 (CM-108F P3, P5)
+    degraded = {"budget_skipped": False, "rate_limited": False}  # v1.0.5 (CM-108F P3, P5)
+    answers: dict[str, dict] = {}  # database -> the identifiers on its record
 
-    async def _query(db_name: str, coro: Awaitable[dict | None]) -> None:
+    async def _query(db_name: str, coro: Awaitable[dict | None], kind: str, value: str) -> None:
         databases_queried.append(db_name)
         try:
             rec = await coro
@@ -1200,9 +1229,18 @@ async def _resolve_identifier(
             logger.warning("resolveIdentifier: %s failed: %s", db_name,
                            redact_query_string_in_text(str(e)))
             return
-        if rec:
-            degraded["found"] = True
-        _merge_ids(resolved, _ids_from_record(rec))
+        ids = _ids_from_record(rec)
+        if not ids:
+            return
+        # v1.1.0: the record must be the one asked for before anything on it is used. PubMed is
+        # asked for a DOI by search, so its record must also carry one.
+        own = ids.get(kind)
+        if kind in _RESOLVE_NORMALIZE and ((own and not _same_id(kind, own, value)) or (
+                not own and kind == "doi" and db_name == "pubmed")):
+            warnings.append({"source": db_name, "level": "warning", "message":
+                             f"{db_name} answered with a record that has {f'another {kind}' if own else f'no {kind}'}; it was not used"})
+            return
+        answers[db_name] = ids
 
     openalex_on = openalex is not None and openalex.enabled
     if openalex is not None and not openalex_on:
@@ -1211,61 +1249,70 @@ async def _resolve_identifier(
     if from_type == "pmid" and clean_pmid(identifier) is None:
         warnings.append(_unusable_warning("PMID", identifier))
 
-    tasks: list[Awaitable[None]] = []
     # Phase 1.B.1: arXiv is queried for from_type='arxiv' only. For all other
     # from_types, arXiv ID cross-refs come from Semantic Scholar's externalIds.
+    lookups: list[tuple[str, Any]] = []
     if from_type == "doi":
-        tasks.append(_query("crossref", crossref.search_by_doi(identifier)))
-        if pubmed is not None:
-            tasks.append(_query("pubmed", pubmed.search_by_doi(identifier)))
-        if openalex_on:
-            tasks.append(_query("openalex", openalex.search_by_doi(identifier)))
-        if semantic_scholar is not None:
-            tasks.append(_query("semantic_scholar", semantic_scholar.search_by_doi(identifier)))
-    elif from_type == "pmid":
-        if pubmed is not None:
-            tasks.append(_query("pubmed", pubmed.search_by_pmid(identifier)))
-        if semantic_scholar is not None:
-            tasks.append(_query("semantic_scholar", semantic_scholar.search_by_pmid(identifier)))
-    elif from_type == "arxiv":
-        if arxiv is not None:
-            tasks.append(_query("arxiv", arxiv.search_by_arxiv_id(identifier)))
-    elif from_type == "openalex":
-        if openalex_on:
-            tasks.append(_query("openalex", openalex.search_by_work_id(identifier)))
-    elif from_type == "semantic_scholar":
-        if semantic_scholar is not None:
-            tasks.append(_query("semantic_scholar", semantic_scholar.search_by_paper_id(identifier)))
+        lookups = [("crossref", crossref.search_by_doi)]
+        lookups += [("pubmed", pubmed.search_by_doi)] if pubmed is not None else []
+        lookups += [("openalex", openalex.search_by_doi)] if openalex_on else []
+        lookups += [("semantic_scholar", semantic_scholar.search_by_doi)] if semantic_scholar is not None else []
+    elif from_type == "pmid" and clean_pmid(identifier):
+        lookups = [("pubmed", pubmed.search_by_pmid)] if pubmed is not None else []
+        lookups += [("semantic_scholar", semantic_scholar.search_by_pmid)] if semantic_scholar is not None else []
+    elif from_type == "arxiv" and arxiv is not None:
+        lookups = [("arxiv", arxiv.search_by_arxiv_id)]
+    elif from_type == "openalex" and openalex_on:
+        lookups = [("openalex", openalex.search_by_work_id)]
+    elif from_type == "semantic_scholar" and semantic_scholar is not None:
+        lookups = [("semantic_scholar", semantic_scholar.search_by_paper_id)]
+    await asyncio.gather(*[_query(name, search(identifier), from_type, identifier) for name, search in lookups])
 
-    await asyncio.gather(*tasks)
+    # v1.1.0: an identifier nobody holds is reported as such; it still appears in ``resolved``.
+    if answers:
+        status = "found"
+    elif lookups and not databases_failed and not degraded["rate_limited"]:
+        status = "not_found"
+        warnings.append({"source": "resolve", "level": "warning", "message":
+                         f"the supplied {from_type} was not found in any database that was asked"})
+    else:
+        status = "not_checked"
+        warnings.append({"source": "resolve", "level": "warning", "message":
+                         f"the supplied {from_type} was not found, but not every database could be asked"})
 
     # If from_type wasn't doi but we resolved a DOI mid-way, query OpenAlex by DOI to
     # fill the openalex_id, and PubMed by DOI to fill PMID. One extra round.
-    if from_type != "doi" and resolved.get("doi"):
+    supplied = resolved
+    resolved, disagreements = _merge_ids(supplied, answers)
+    doi = resolved.get("doi")
+    if from_type != "doi" and doi:
         followup: list[Awaitable[None]] = []
         if openalex_on and not resolved.get("openalex"):
-            followup.append(_query("openalex", openalex.search_by_doi(resolved["doi"])))
+            followup.append(_query("openalex", openalex.search_by_doi(doi), "doi", doi))
         if pubmed is not None and not resolved.get("pmid"):
-            followup.append(_query("pubmed", pubmed.search_by_doi(resolved["doi"])))
+            followup.append(_query("pubmed", pubmed.search_by_doi(doi), "doi", doi))
         if semantic_scholar is not None and not resolved.get("semantic_scholar"):
-            followup.append(_query("semantic_scholar", semantic_scholar.search_by_doi(resolved["doi"])))
+            followup.append(_query("semantic_scholar", semantic_scholar.search_by_doi(doi), "doi", doi))
         if followup:
             await asyncio.gather(*followup)
+            resolved, disagreements = _merge_ids(supplied, answers)
+    warnings.extend(disagreements)
 
     result = {
         "identifier": identifier,
         "from_type": from_type,
+        "identifier_status": status,
         "resolved": {k: resolved.get(k) for k in _RESOLVE_TYPES},
         "databases_queried": sorted(set(databases_queried)),
         "databases_failed": sorted(set(databases_failed)),
         "warnings": warnings,
     }
-    # v1.0.5 (CM-108D, as C6 for verify): 14 days only when no database failed or was
-    # rate-limited; otherwise 24 h. Not cached at all after a budget skip (CM-108F P3).
+    # 14 days only when the identifier was found and no database failed or was rate-limited
+    # (CM-108D); otherwise 24 h. Not cached after a budget skip (CM-108F P3) or, since v1.1.0,
+    # when nothing was found and a database did not answer.
     clean = not result["databases_failed"] and not degraded["rate_limited"]
-    ttl = _TTL_RESOLVE if clean else _TTL_NO_MATCH
-    # v1.1.0: nothing found while a database failed is not cached, as for verifyCitation.
-    if not degraded["budget_skipped"] and (clean or degraded["found"]):
+    ttl = _TTL_RESOLVE if clean and status == "found" else _TTL_NO_MATCH
+    if not degraded["budget_skipped"] and status != "not_checked":
         await cache.set(cache_key, result, type_="resolve_identifier_result", ttl_seconds=ttl)
     result["resolved"] = {k: result["resolved"].get(k) for k in to_types}
     return result
