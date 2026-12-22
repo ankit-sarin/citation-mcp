@@ -721,6 +721,35 @@ async def _decide(citation: dict, supplied: list[str], run: _Run) -> dict:
     return await _decide_by_title(citation, run, check)
 
 
+async def _look_up(kind: str, value: Any, run: _Run) -> dict[str, dict]:
+    """One more request for a second identifier: a PMID at PubMed. An arXiv ID was already
+    asked for in the first round. Semantic Scholar is left out, as in every follow-up."""
+    if kind == "pmid" and "pubmed" in run.clients:
+        run.asked[kind] = {"pubmed"}
+        if not run.broken("pubmed"):
+            for name, (_, records) in (await run.fetch({kind: value}, ["pubmed"])).items():
+                run.looked_up[name] = run.looked_up.get(name, []) + records
+    return run.holders(kind, value)
+
+
+async def _search_titles(citation: dict, run: _Run, without_year: bool = False) -> dict[str, list[dict]]:
+    """Search by title, ignoring every identifier, in the follow-up databases that did not do so
+    in the first round (all of them for the search without the year)."""
+    wanted = {k: v for k, v in citation.items()
+              if k not in input_check.IDENTIFIERS and not (without_year and k == "year")}
+    names = [n for n in _FOLLOW_UP_DBS
+             if n in run.clients and not run.broken(n) and (without_year or n not in run.by_title)]
+    return {name: records for name, (_, records) in (await run.fetch(wanted, names)).items()}
+
+
+def _title_search_report(citation: dict, searched: dict[str, list[dict]], run: _Run, record: dict | None) -> dict:
+    return {
+        "databases": sorted(searched),
+        "failed": sorted(n for n in run.failed if n not in run.skipped),
+        "record": input_check.brief(record, citation.get("title")),
+    }
+
+
 async def _decide_by_identifier(
     citation: dict, supplied: list[str], kind: str, held: dict[str, dict], run: _Run, check: dict,
 ) -> dict:
@@ -732,15 +761,80 @@ async def _decide_by_identifier(
     best = best_title(title, [r.get("title") for r in records])
     best_db = next((n for n, r in held.items() if best and r.get("title") == best[2]), next(iter(held)))
     matched = {name: (score, record) for name, record in held.items()}
+    verdict = best[0] if best else None
+
+    # The other supplied identifiers must not belong to a different work.
+    clash: dict | None = None
+    for other in supplied[supplied.index(kind) + 1:]:
+        outcome, record = await _compare_identifier(other, citation[other], records, run)
+        if outcome == title_rule.AGREE:
+            continue
+        if outcome in ("not_found", "not_checked"):
+            check[outcome].append(other)
+            continue
+        check["others"].append({"type": other, "supplied": citation[other], "outcome": outcome,
+                                "record": input_check.brief(record, title)})
+        if outcome == title_rule.CONFLICT and (clash is None or clash["record"] is None):
+            clash = {"kind": other, "record": record}
+
+    if clash or verdict == title_rule.CONFLICT:
+        # canonical is the record of the identifier whose title agrees; the first one otherwise.
+        other_agrees = (clash is not None and clash["record"] is not None and verdict != title_rule.AGREE
+                        and title_verdict(title, clash["record"].get("title")) == title_rule.AGREE)
+        if other_agrees:
+            record = clash["record"]
+            matched, best_db = {record["source"]: (score_match({clash["kind"]: citation[clash["kind"]]}, record), record)}, record["source"]
+            check["kind"] = clash["kind"]
+        result = _merged(matched, best_db, run.warnings)
+        if title and verdict != title_rule.AGREE and not other_agrees:
+            searched = {**run.by_title, **await _search_titles(citation, run)}
+            matches = _match_titles(citation, searched)
+            found = max(matches.accepted.values(), key=lambda a: a[0]["confidence"], default=None)
+            possible = matches.best_possible()
+            record = found[1] if found else possible[2] if possible else None
+            check["title_search"] = _title_search_report(citation, searched, run, record)
+        if clash and clash["record"] is None:
+            what = f"the supplied {_ID_NAMES[clash['kind']]} is not the one on the record of the supplied {_ID_NAMES[kind]}"
+        elif clash:
+            what = "the supplied identifiers belong to different works"
+        else:
+            what = f"the supplied title does not match the record of the supplied {_ID_NAMES[kind]}"
+        run.warnings.append({"source": "input_check", "level": "warning",
+                             "message": f"conflict: {what}; canonical holds the identifier's record"})
+        check["status"] = input_check.CONFLICTS
+        return {**result, "verified": False, "confidence": 0.0, "match_quality": "conflict",
+                "databases_confirmed": [], "requires_review": True, "check": check}
 
     # Databases that were searched by title add their record when it is the same work. So does
     # one that was asked for the identifier and answered with a record under another one.
     by_title = {n: c for n, c in run.by_title.items() if n not in matched}
-    matched.update(_match_titles(citation, by_title).accepted)
+    matched.update(_match_titles(citation, by_title, exclude=lambda r: input_check.contradicts(r, records)).accepted)
     matched.update(_match_titles(citation, {n: c for n, c in run.looked_up.items() if n not in matched}).accepted)
     result = _merged({n: matched[n] for n in run.clients if n in matched}, best_db, run.warnings)
     check["status"] = input_check.AGREES
+    if verdict == title_rule.REVIEW or (title and verdict is None) or check["others"]:
+        check["status"] = input_check.REVIEW
+        result["requires_review"] = True
+        run.warnings.append({"source": "input_check", "level": "warning", "message":
+                             f"the supplied title or identifiers match the record of the {_ID_NAMES[kind]} only in part"})
     return {**result, "check": check}
+
+
+async def _compare_identifier(kind: str, value: Any, records: list[dict], run: _Run) -> tuple[str, dict | None]:
+    """A second supplied identifier against the records of the first. Returns the outcome
+    (agree, review, conflict, not_found or not_checked) and the second identifier's record."""
+    held = input_check.values_held(records, kind)
+    if input_check.identifier_key(kind, value) in held:
+        return title_rule.AGREE, None
+    if kind == "arxiv_id" and f"10.48550/arxiv.{input_check.identifier_key(kind, value)}" in input_check.values_held(records, "doi"):
+        return title_rule.AGREE, None
+    found = run.holders(kind, value) or await _look_up(kind, value, run)
+    if found:
+        record = next(iter(found.values()))
+        return input_check.same_work(records, record, kind), record
+    if held:
+        return title_rule.CONFLICT, None  # the record carries another value
+    return ("not_checked" if run.not_answered(kind) else "not_found"), None
 
 
 async def _decide_by_title(citation: dict, run: _Run, check: dict) -> dict:
