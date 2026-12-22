@@ -292,6 +292,9 @@ def test_16_two_kinds_of_notice(a, b):
     ("Atropine 0.01% eye drops for myopia control in children", "Atropine 0.1% eye drops for myopia control in children"),
     ("Atropine 0,05% eye drops for myopia control in children", "Atropine 0.5% eye drops for myopia control in children"),
     ("Redefining significance: why P < 0.05 is not enough", "Redefining significance: why P < 0.005 is not enough"),
+    ("Fluorouracil 0.5% cream for actinic keratosis in older adults", "Fluorouracil 5% cream for actinic keratosis in older adults"),
+    ("Bupivacaine 0.25% for nerve blocks in older adults", "Bupivacaine 25% for nerve blocks in older adults"),
+    ("Outcomes of COVID-19 second wave admissions in rural hospitals", "Outcomes of COVID-19 wave admissions in rural hospitals"),
     ("Adult reference values at 1.05 mg of dexmedetomidine", "Adult reference values at 1.5 mg of dexmedetomidine"),
     ("First- and second-trimester screening for Down syndrome in twins", "First-trimester screening for Down syndrome in twins"),
     ("Costs of first and second generation antipsychotics in schizophrenia", "Costs of first generation antipsychotics in schizophrenia"),
@@ -308,7 +311,8 @@ async def test_17_19_20_numbers_and_letters_that_were_missed(cache, a, b):
 @pytest.mark.parametrize("a,b", [
     ("Laparoscopic v open resection of the colon in adults", "Laparoscopic versus open resection of the colon in adults"),
     ("IV iron before elective resection of the colon and rectum in anaemic adults: a randomised controlled trial", "Intravenous iron before elective resection of the colon and rectum in anaemic adults: a randomised controlled trial"),
-    ("Atropine 0,05% eye drops for myopia", "Atropine 0.05% eye drops for myopia"), ("A 30-second chair stand test", "A 30 second chair stand test")])
+    ("Atropine 0,05% eye drops for myopia", "Atropine 0.05% eye drops for myopia"), ("A 30-second chair stand test", "A 30 second chair stand test"),
+    ("Falls and the 30-second chair stand test in older adults", "Falls and the 30-s chair stand test in older adults")])
 def test_19_control_one_title_written_twice(a, b):
     both_ways(a, b, "agree")
 
@@ -316,7 +320,7 @@ def test_19_control_one_title_written_twice(a, b):
 @pytest.mark.parametrize("first,second", [
     ("Laparoscopic surgery for colon cancer", "Laparoscopic surgery for rectal cancer"), ("Hernia repair in men", "Hernia repair in women"),
     ("Apolipoprotein A-I and plasma triglycerides in men", "Apolipoprotein A-IV and plasma triglycerides in men"),
-    ("Management of diverticulitis", "Management of appendicitis"), ("Statins in primary prevention of stroke", "Aspirin in primary prevention of stroke")])
+    ("Management of diverticulitis", "Management of appendicitis"), ("Statins in primary prevention of stroke", "Aspirin in primary prevention of stroke"), ("Atropine 5% for myopia", "Atropine 0.5% for myopia")])
 @pytest.mark.parametrize("kind", ["pmid", "arxiv_id"])
 async def test_18_title_and_second_identifier_of_one_paper_with_the_doi_of_another(cache, first, second, kind):
     one, two = dict(A, title=first, pmid=None, arxiv=None), dict(NO_DOI, title=second, pmid="77777777", arxiv="2107.00007", s2="s27", oa="W7")
@@ -327,6 +331,16 @@ async def test_18_title_and_second_identifier_of_one_paper_with_the_doi_of_anoth
 
 @pytest.mark.parametrize("a,b,expected", [
     ("Surgery for anaemia", "Surgery for anemia", False), ("Use of sulphate", "Use of sulfate", False), ("A trial of iron", "Trials of iron", False),
-    ("Colon cancer", "Colon cancer: a review", False), ("Hernia in men", "Hernia in women", True), ("Hypertension", "Hypotension", True)])
+    ("Colon cancer", "Colon cancer: a review", False), ("Healthcare for men", "Health care for men: a programme", False), ("Pre-operative iron", "Preoperative iron: a review", False), ("Stage III cancer", "Stage 3 cancer", False), ("Open vs closed surgery", "Open versus closed surgery: a trial", False), ("Screening programme", "Screening program: results", False), ("Hernia in men", "Hernia in women", True), ("Hypertension", "Hypotension", True)])
 def test_18_different_words(a, b, expected):
     assert input_check._different_words(a, b) is input_check._different_words(b, a) is expected
+
+
+@pytest.mark.parametrize("a,b", [
+    ("Ten-year results of hernia repair", "10-year results of hernia repair"), ("Stage III colon cancer", "Stage 3 colon cancer"),
+    ("Healthcare reform", "Health care reform: a programme for change"), ("Type II diabetes", "Type 2 diabetes: a review of care")])
+@pytest.mark.parametrize("cited", [0, 1])
+async def test_22_control_right_identifiers_and_a_short_title_in_two_spellings(cache, a, b, cited):
+    held = {"crossref": [dict(A, title=a, pmid=None)], "pubmed": [dict(NO_DOI, title=b)]}
+    r = await PerDatabase(held).verify(cite(A, title=(a, b)[cited], doi=A["doi"], pmid=A["pmid"]), cache)
+    assert r["verified"] is True

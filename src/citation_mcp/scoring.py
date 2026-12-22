@@ -342,9 +342,9 @@ _TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "sev
          "twentieth": 20, "thirtieth": 30, "fortieth": 40, "fiftieth": 50}
 _NUMBER_WORDS = {**{w: n for n, w in enumerate(_UNITS)}, **{w: n for n, w in enumerate(_ORDINALS)}, **_TENS}
 _ROMAN_RE = re.compile(r"(x{0,3})(ix|iv|v?i{0,3})[a-c]?")
-# "v" is also versus, "x" times, "iv" intravenous. They are numbers after a word that is counted;
+# "v" is also versus, "x" times, "iv" intravenous, and "second" after a number a unit of time. They are numbers after a word that is counted;
 # elsewhere only the other title can tell (see _numbers_of_both).
-_UNSURE = {"v": "5", "x": "10", "iv": "4"}
+_UNSURE = {"v": "5", "x": "10", "iv": "4", "second": "2"}
 _NOT_ROMAN = frozenset(("via", "vic"))
 _COUNTED = frozenset("part factor type phase stage grade class chapter volume vol section group level book zone nerve complex collagen angiotensin".split())
 _NUMBER_OR_WORD_RE = re.compile(r"\d+(?:[.·]\d+)?|(?<!\w)[.·]\d+|[a-z]+")
@@ -372,7 +372,7 @@ def _read_numbers(title: str | None) -> list[tuple[str, bool]]:
             whole, dot, part = word.replace("·", ".").partition(".")
             value = (whole.lstrip("0") or ("" if part.strip("0") else "0")) + (dot + part if part.strip("0") else "")
         elif word == "second" and counting and last == before and not tens:
-            pass  # "30-second"
+            value, sure = "2", False  # "30-second", "COVID-19 second wave"
         elif word in _NUMBER_WORDS:
             value = _NUMBER_WORDS[word]
             if tens and 0 < value < 10:
@@ -398,6 +398,10 @@ def title_numbers(title: str | None) -> list[str]:
     return [value for value, sure in _read_numbers(title) if sure]
 
 
+def is_number(word: str) -> bool:
+    return bool(_read_numbers(word))
+
+
 def _numbers_of_both(a: str | None, b: str | None) -> tuple[list[str], list[str]]:
     """The numbers of two titles. An unsure numeral ("v", "x", "iv") counts when the other title
     has its value, or another unsure numeral, too many: "A-IV" beside "A-V", "peptidase IV" beside
@@ -408,8 +412,8 @@ def _numbers_of_both(a: str | None, b: str | None) -> tuple[list[str], list[str]
     def read(mine: list[tuple[str, bool]], other: list[tuple[str, bool]], here: Counter, there: Counter) -> list[str]:
         extra = Counter(v for v, sure in other if sure) - Counter(v for v, sure in mine if sure)
         unsure = Counter(v for v, sure in other if not sure) - Counter(v for v, sure in mine if not sure)
-        # Nothing stands in its place in the other title, so it is not "versus" or "times".
-        alone = {_UNSURE[w] for w in here - there if w in _UNSURE} if not there - here else set()
+        # Nothing but a number stands in its place in the other title, so it is not "versus" or "times".
+        alone = {_UNSURE[w] for w in here - there if w in _UNSURE} if all(map(is_number, there - here)) else set()
         return [v for v, sure in mine if sure or unsure or extra[v] or v in alone]
     return read(x, y, words_a, words_b), read(y, x, words_b, words_a)
 
@@ -417,7 +421,7 @@ def _numbers_of_both(a: str | None, b: str | None) -> tuple[list[str], list[str]
 def _split_decimals(numbers: list[str]) -> list[str]:
     """"4.5" as 4 and 5, so that a decimal comma or a lost point makes no difference. The digits
     after the point stay as written: 0.01 is not 0.1."""
-    return [part for n in numbers for part in n.split(".") if part]
+    return [part or "0" for n in numbers for part in n.split(".")]
 
 
 def _join_thousands(numbers: list[str], title: str | None) -> list[str]:
@@ -436,7 +440,9 @@ def _compare_numbers(a: str | None, b: str | None) -> str:
     """"same", "one more" (only one title has a number the other lacks) or "differ"."""
     plain = _numbers_of_both(a, b)
     found = "differ"
-    for x, y in (plain, tuple(map(_split_decimals, plain)), (_join_thousands(plain[0], a), plain[1]), (plain[0], _join_thousands(plain[1], b))):
+    if _split_decimals(plain[0]) == _split_decimals(plain[1]):
+        return "same"
+    for x, y in (plain, (_join_thousands(plain[0], a), plain[1]), (plain[0], _join_thousands(plain[1], b))):
         if x == y:
             return "same"
         if _within(x, y) or _within(y, x):
