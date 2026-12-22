@@ -27,6 +27,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.24357086
     description: "Version 1.0.5"
+  - type: doi
+    value: 10.5281/zenodo.25540665
+    description: "Version 1.1.0"
 license: MIT
 repository-code: "https://github.com/ankit-sarin/citation-mcp"
 keywords:
