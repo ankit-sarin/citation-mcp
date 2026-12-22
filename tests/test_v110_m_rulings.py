@@ -145,6 +145,47 @@ async def test_r2_a_marked_title_is_the_work_itself_with_a_warning(cache, monkey
         assert r["databases_confirmed"] == sorted(ALL_DBS) and messages(r).count(f'carries the mark "{mark}"') == 1
 
 
+# --- R3: whose PMID counts ----------------------------------------------------------------------
+
+
+def wrong_pmid(monkeypatch, db):
+    original = getattr(World, db)
+    monkeypatch.setattr(World, db, lambda self, path, q: original(World([dict(p, pmid=B["pmid"]) for p in self.papers if p["doi"] == A["doi"]]), path, q))
+
+
+@pytest.mark.parametrize("db", ["openalex", "semantic_scholar"])
+async def test_r3_pubmed_supports_the_supplied_pmid(cache, monkeypatch, db):
+    wrong_pmid(monkeypatch, db)
+    others = {d: "empty" for d in ("semantic_scholar",) if d != db}
+    w = World([dict(A, pubmed_no_doi=True)], mode=others)
+    if db == "semantic_scholar":
+        w.openalex = lambda path, q: _world.httpx.Response(404)
+    r = await w.verify(cite(A, doi=A["doi"], pmid=A["pmid"]), cache)
+    assert (r["verified"], r["requires_review"], r["input_check"]["status"]) == (True, True, "review")
+
+
+async def test_r3_control_pubmed_has_another_paper_for_the_supplied_pmid(cache, monkeypatch):
+    other = dict(B, pmid="77777777", pubmed_no_doi=True)
+    r = await World([dict(A, pubmed_no_doi=True), other], mode={"semantic_scholar": "empty"}).verify(
+        cite(A, doi=A["doi"], pmid="77777777"), cache)
+    assert (r["verified"], r["match_quality"]) == (False, "conflict")
+
+
+async def test_r3_control_pubmeds_own_different_pmid_is_a_conflict(cache):
+    twin = dict(A, doi="10.1000/twin", pmid="77777777", pubmed_no_doi=True)
+    r = await World([A, twin]).verify(cite(A, doi=A["doi"], pmid="77777777"), cache)
+    assert (r["verified"], r["match_quality"]) == (False, "conflict")
+
+
+async def test_r3_control_the_supplied_pmid_has_another_doi(cache, monkeypatch):
+    # OpenAlex holds a wrong PMID, and PubMed's record of the supplied one has another DOI.
+    twin = dict(A, doi="10.1000/twin", pmid="77777777")
+    wrong_pmid(monkeypatch, "openalex")
+    r = await World([dict(A, pubmed_no_doi=True), twin], mode={"semantic_scholar": "empty"}).verify(
+        cite(A, doi=A["doi"], pmid="77777777"), cache)
+    assert (r["verified"], r["match_quality"]) == (False, "conflict")
+
+
 # --- R4: notation ---------------------------------------------------------------------------------
 
 

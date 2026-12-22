@@ -92,7 +92,9 @@ def same_work(records: list[dict], other: dict, other_kind: str) -> str:
     of kind ``other_kind``) describe one work? ``agree``, ``review`` or ``conflict``.
 
     The same DOI settles it. Otherwise the records must not already hold a different value of
-    the second identifier or a different DOI, and the titles decide.
+    the second identifier or a different DOI, and the titles decide. A PMID is PubMed's own: when
+    only OpenAlex or Semantic Scholar gives the records another one, PubMed's record of the
+    supplied PMID is compared by title before that counts (CM-112C R3).
     """
     best = best_title(other.get("title"), [r.get("title") for r in records])
     verdict = best[0] if best else TITLE_REVIEW
@@ -104,7 +106,10 @@ def same_work(records: list[dict], other: dict, other_kind: str) -> str:
         return AGREE
     if own and dois:
         return CONFLICT
-    return CONFLICT if values_held(records, other_kind) else verdict
+    givers = {r.get("source") for r in records if identifier_key(other_kind, r.get(other_kind))}
+    if other_kind == "pmid" and other.get("source") == "pubmed" and givers and givers <= {"openalex", "semantic_scholar"}:
+        return TITLE_REVIEW if verdict == AGREE else CONFLICT
+    return CONFLICT if givers else verdict
 
 
 # ---------------------------------------------------------------------------
