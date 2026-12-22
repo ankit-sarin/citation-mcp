@@ -14,6 +14,8 @@ from typing import Any
 
 from rapidfuzz import fuzz
 
+from .title_text import GREEK_NAMES, clean_title_text, spell_greek
+
 # ---------------------------------------------------------------------------
 # Journal abbreviation lookup (ISO 4 ↔ full name)
 # Pragmatic curated set for biomedical/surgical journals — extend as needed.
@@ -89,10 +91,12 @@ _LEADING_ARTICLES = re.compile(r"^(the|a|an)\s+", re.IGNORECASE)
 
 
 def normalize_title(title: str) -> str:
-    """Lowercase, NFKD-fold, strip punctuation, collapse whitespace, drop leading article."""
+    """Lowercase, NFKD-fold, strip punctuation, collapse whitespace, drop leading article.
+
+    v1.1.0: entities and markup are resolved first and Greek letters are spelled out."""
     if title is None:
         return ""
-    s = _nfkd_fold(title).lower()
+    s = spell_greek(_nfkd_fold(clean_title_text(title)).lower())
     s = re.sub(r"[^\w\s]", " ", s, flags=re.UNICODE)
     s = re.sub(r"\s+", " ", s).strip()
     s = _LEADING_ARTICLES.sub("", s)
@@ -318,7 +322,8 @@ _SUBTITLE_DELIMITER_RE = re.compile(r":|\?(?=\s*\S)|\s[-–—]\s")
 
 
 def _title_main_part(title: str) -> str:
-    """Raw title up to its first subtitle delimiter (the whole title if there is none)."""
+    """Title up to its first subtitle delimiter (the whole title if there is none)."""
+    title = clean_title_text(title)
     m = _SUBTITLE_DELIMITER_RE.search(title)
     return title[: m.start()] if m else title
 
@@ -328,18 +333,22 @@ _NUMBER_WORDS = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6"
                  "nine": "9", "ten": "10", "eleven": "11", "twelve": "12"}
 
 
-def title_numbers(title: str | None) -> set[str]:
-    """The numbers in a title: digits, Roman numerals and number words."""
+def _telling_words(title: str | None) -> tuple[set[str], set[str]]:
+    """The numbers in a title (digits, Roman numerals and number words) and its Greek letters."""
     words = re.findall(r"\d+|[a-z]+", normalize_title(title or ""))
-    return {_NUMBER_WORDS.get(w) or w.lstrip("0") or "0" for w in words if w.isdigit() or w in _NUMBER_WORDS}
+    return ({_NUMBER_WORDS.get(w) or w.lstrip("0") or "0" for w in words if w.isdigit() or w in _NUMBER_WORDS},
+            {w for w in words if w in GREEK_NAMES})
+
+
+def title_numbers(title: str | None) -> set[str]:
+    return _telling_words(title)[0]
 
 
 def title_numbers_differ(a: str | None, b: str | None) -> bool:
-    """True when each title has a number that the other lacks: "statistics, 2020" and
-    "statistics, 2021", "part I" and "part II".
+    """True when each title has a number, or a Greek letter, that the other lacks: "statistics,
+    2020" and "statistics, 2021", "part I" and "part II", "interferon-α" and "interferon-γ".
     Such titles do not agree, and such records are not merged (v1.1.0)."""
-    x, y = title_numbers(a), title_numbers(b)
-    return not (x <= y or y <= x)
+    return any(not (x <= y or y <= x) for x, y in zip(_telling_words(a), _telling_words(b)))
 
 
 def subtitle_allowance(title_a: str | None, title_b: str | None) -> bool:

@@ -6,7 +6,8 @@ in CM-112B; docs/READOUT_CM112A.md and docs/READOUT_CM112B.md hold the measureme
     agree     similarity >= 0.90, or the subtitle allowance applies, or the words of the
               shorter title (at least three) stand together and in order in the longer one
     conflict  similarity < 0.70 and rescoring < 0.90
-    review    anything else, and titles that would agree but differ in a number (CM-112C)
+    review    anything else, and titles that would agree but differ in a number or a Greek
+              letter (CM-112C)
 
 A title altered by one or two words can still agree. ``title_differences`` lists the
 words that differ so that a caller can see it.
