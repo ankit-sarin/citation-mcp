@@ -750,6 +750,7 @@ def _title_search_report(citation: dict, searched: dict[str, list[dict]], run: _
     return {
         "databases": sorted(searched),
         "failed": sorted(n for n in run.failed if n not in run.skipped),
+        "skipped": sorted(run.skipped),
         "record": input_check.brief(record, citation.get("title")),
     }
 
