@@ -448,6 +448,7 @@ def test_t10_keyless_pubmed_rate_stays_as_today(monkeypatch):
 V104_VERIFY_KEYS = {"canonical", "confidence", "databases_confirmed", "databases_failed",
                     "databases_queried", "discrepancies", "match_quality", "requires_review",
                     "score_breakdown", "verified", "warnings"}
+V110_VERIFY_KEYS = V104_VERIFY_KEYS | {"input_check"}  # v1.1.0 (CM-112B c)
 V104_CANONICAL_KEYS = {"abstract", "arxiv_id", "authors", "citation_count", "doi", "issue",
                        "journal", "journal_iso_abbrev", "openalex_id", "pages", "paper_id",
                        "pmid", "sources", "title", "type", "volume", "year"}
@@ -468,10 +469,10 @@ async def test_t11_output_key_sets_unchanged(cache, polack_multi_db):
     b = await bulk_verify_citations([{"doi": POLACK_DOI}, {"title": POLACK_TITLE}],
                                     c["crossref"], cache, **kw)
     r = await resolve_identifier(POLACK_DOI, "doi", None, cache, c["crossref"], **kw)
-    assert set(v) == V104_VERIFY_KEYS
+    assert set(v) == V110_VERIFY_KEYS
     assert set(v["canonical"]) == V104_CANONICAL_KEYS
     assert set(b) == V104_BULK_KEYS
     assert set(b["summary"]) == V104_BULK_SUMMARY_KEYS
-    assert all(set(x) == V104_VERIFY_KEYS for x in b["results"])
+    assert all(set(x) == V110_VERIFY_KEYS for x in b["results"])
     assert set(r) == V104_RESOLVE_KEYS
     assert set(r["resolved"]) == V104_RESOLVED_KEYS

@@ -21,6 +21,7 @@ from typing import Any, AsyncIterator, Awaitable, Callable
 import httpx
 from mcp.server.fastmcp import Context, FastMCP
 
+from . import input_check, title_rule
 from .cache import Cache, make_cache_key
 from .config import RateConfig, load_rate_config
 from .log_redaction import redact_query_string_in_text
@@ -41,9 +42,11 @@ from .scoring import (
     normalize_doi,
     normalize_title,
     parse_author_string,
+    score_bibliographic_match,
     score_match,
     subtitle_allowance,
 )
+from .title_rule import best_title, title_verdict, usable_title
 
 logger = logging.getLogger("citation_mcp")
 
@@ -83,9 +86,9 @@ def _disabled_warning(db_name: str) -> dict:
     return {"source": db_name, "level": "warning", "message": f"{db_name} not queried: it is disabled (no API key set)"}
 
 
-def _pmid_warning(pmid: Any) -> dict:
+def _unusable_warning(field_name: str, value: Any) -> dict:
     return {"source": "input", "level": "warning",
-            "message": f"the PMID {str(pmid)[:40]!r} could not be read as a PMID and was not used"}
+            "message": f"the {field_name} {str(value)[:40]!r} could not be read as a {field_name} and was not used"}
 
 
 @dataclass
@@ -281,42 +284,8 @@ def _first_author_str(input_citation: dict) -> str | None:
 
 
 # ---------------------------------------------------------------------------
-# Per-DB fetch + candidate fall-through
+# Per-DB fetch
 # ---------------------------------------------------------------------------
-
-
-async def _safe_call(coro: Awaitable[Any]) -> tuple[Any | None, Exception | None]:
-    try:
-        return await coro, None
-    except Exception as e:  # noqa: BLE001 — boundary catch for one DB
-        return None, e
-
-
-def _select_best_candidate(
-    input_citation: dict,
-    candidates: list[dict],
-) -> dict | None:
-    """Phase 1.B candidate fall-through: walk by score, pick first that passes guards.
-
-    Returns a dict with either passed=True (a record matched) or passed=False
-    plus the most-informative rejected score, so callers can surface the
-    rejection reason in the no-match response.
-    """
-    if not candidates:
-        return None
-    scored: list[tuple[dict, dict]] = []
-    for cand in candidates:
-        result = score_match(input_citation, cand)
-        scored.append((result, cand))
-    scored.sort(key=lambda x: x[0].get("confidence", 0.0), reverse=True)
-    for result, cand in scored:
-        if result.get("match_quality") != "none":
-            return {"passed": True, "score": result, "record": cand}
-    # All rejected — return the top-scoring rejected entry for context.
-    best = scored[0] if scored else None
-    if best is None:
-        return None
-    return {"passed": False, "score": best[0], "record": best[1]}
 
 
 async def _fetch_from_db(
@@ -334,6 +303,10 @@ async def _fetch_from_db(
     journal = input_citation.get("journal")
 
     try:
+        if arxiv_id and db_name == "arxiv":
+            # v1.1.0: by its own identifier even beside a DOI, so the two can be compared.
+            rec = await client.search_by_arxiv_id(arxiv_id)
+            return db_name, "arxiv_id", ([rec] if rec else []), None
         if doi:
             if hasattr(client, "search_by_doi"):
                 rec = await client.search_by_doi(doi)
@@ -347,10 +320,6 @@ async def _fetch_from_db(
                 rec = await client.search_by_pmid(pmid)
                 return db_name, "pmid", ([rec] if rec else []), None
             # Fall through to metadata search for DBs without PMID lookup.
-        if arxiv_id:
-            if db_name == "arxiv":
-                rec = await client.search_by_arxiv_id(arxiv_id)
-                return db_name, "arxiv_id", ([rec] if rec else []), None
         # Metadata fall-back path.
         if not title:
             return db_name, "metadata", [], None
@@ -419,6 +388,222 @@ async def verify_citation(
         )
 
 
+# Which databases can look an identifier up. Crossref and OpenAlex are asked by title when
+# only a PMID or an arXiv ID is supplied.
+_LOOKUP_DBS = {
+    "doi": ("crossref", "pubmed", "openalex", "semantic_scholar"),
+    "pmid": ("pubmed", "semantic_scholar"),
+    "arxiv_id": ("arxiv",),
+}
+# v1.1.0 (CM-112B R4): follow-up searches leave Semantic Scholar out; its rate limit is the
+# bottleneck of a call. arXiv stays opt-in.
+_FOLLOW_UP_DBS = ("crossref", "pubmed", "openalex")
+_SHORT_TITLE_WORDS = 4
+_ID_NAMES = {"doi": "DOI", "pmid": "PMID", "arxiv_id": "arXiv ID"}
+
+
+def _usable_input(citation: dict) -> tuple[dict, list[dict]]:
+    """The citation in the form the lookups and comparisons use, and a warning for every
+    supplied field that cannot be used. Absent and empty fields are left out."""
+    out = dict(citation)
+    warnings: list[dict] = []
+
+    def use(key: str, value: Any, name: str) -> None:
+        if value is None:
+            warnings.append(_unusable_warning(name, citation[key]))
+            out.pop(key)
+        else:
+            out[key] = value
+
+    for key in list(out):
+        if out[key] is None or out[key] == "" or out[key] == []:
+            del out[key]
+    if "doi" in out:
+        use("doi", str(out["doi"]) if normalize_doi(str(out["doi"])) else None, "DOI")
+    if "pmid" in out:
+        use("pmid", clean_pmid(out["pmid"]), "PMID")
+    if "arxiv_id" in out:
+        use("arxiv_id", input_check.clean_arxiv(out["arxiv_id"]) or None, "arXiv ID")
+    if "title" in out:
+        use("title", usable_title(out["title"]), "title")
+    if "year" in out:
+        try:
+            use("year", int(str(out["year"]).strip()), "year")
+        except ValueError:
+            use("year", None, "year")
+    if isinstance(out.get("authors"), (str, dict)):
+        out["authors"] = [out["authors"]]
+    return out, warnings
+
+
+@dataclass
+class _Run:
+    """What one verifyCitation call asked for, and what came back."""
+
+    clients: dict[str, Any]
+    warnings: list[dict]
+    queried: list[str] = field(default_factory=list)
+    failed: list[str] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)  # refused by the call's time budget
+    rate_limited: list[str] = field(default_factory=list)  # arXiv only; not in databases_failed
+    asked: dict[str, set[str]] = field(default_factory=dict)  # identifier kind -> databases asked
+    looked_up: dict[str, list[dict]] = field(default_factory=dict)  # database -> records by identifier
+    by_title: dict[str, list[dict]] = field(default_factory=dict)  # database -> records by title search
+
+    @property
+    def degraded(self) -> bool:
+        return bool(self.failed or self.rate_limited)
+
+    def broken(self, db_name: str) -> bool:
+        return db_name in self.failed or db_name in self.rate_limited
+
+    def note(self, db_name: str, strategy: str, candidates: list[dict] | None, error: Exception | None) -> list[dict] | None:
+        """Record one database's answer. Returns its records, or None when it did not answer."""
+        if db_name not in self.queried:
+            self.queried.append(db_name)
+        if strategy == "rate_limited":
+            # Soft warning — does NOT enter databases_failed.
+            self.rate_limited.append(db_name)
+            self.warnings.append({
+                "source": db_name,
+                "level": "warning",
+                "message": f"{db_name} rate-limited; result may be incomplete",
+            })
+            return None
+        if error is None:
+            return candidates or []
+        if db_name not in self.failed:
+            self.failed.append(db_name)
+        if strategy == "budget":
+            self.skipped.append(db_name)
+            self.warnings.append(_budget_warning(db_name))
+            return None
+        detail = f"{type(error).__name__}: {redact_query_string_in_text(str(error))}"
+        self.warnings.append({
+            "source": db_name,
+            "level": "error",
+            "message": f"{db_name} request failed: {detail}",
+        })
+        # v1.0.5 (CM-108F P7): logged once, redacted, as resolveIdentifier does.
+        logger.warning("verifyCitation: %s failed: %s", db_name, detail)
+        return None
+
+    async def fetch(self, citation: dict, db_names: list[str]) -> dict[str, tuple[str, list[dict]]]:
+        """Ask the databases at the same time; the answers of those that gave one."""
+        first_author = _first_author_str(citation)
+        answers = await asyncio.gather(*[
+            _fetch_from_db(name, self.clients[name], citation, first_author) for name in db_names])
+        out = {}
+        for name, strategy, candidates, error in answers:
+            records = self.note(name, strategy, candidates, error)
+            if records is not None:
+                out[name] = (strategy, records)
+        return out
+
+    def holders(self, kind: str, value: Any) -> dict[str, dict]:
+        """Per database, the first record received that carries this identifier."""
+        out: dict[str, dict] = {}
+        for name in self.clients:
+            for record in self.looked_up.get(name, []) + self.by_title.get(name, []):
+                if input_check.carries(record, kind, value):
+                    out[name] = record
+                    break
+        return out
+
+    def not_answered(self, kind: str) -> bool:
+        """True when some database that was asked for this identifier did not answer, or none was asked."""
+        asked = self.asked.get(kind)
+        return not asked or any(self.broken(name) for name in asked)
+
+
+@dataclass
+class _TitleMatches:
+    """Title-search candidates sorted by what may be done with them."""
+
+    accepted: dict[str, tuple[dict, dict]] = field(default_factory=dict)  # database -> (score, record)
+    possible: list[tuple[float, dict, dict]] = field(default_factory=list)  # (title similarity, score, record)
+    rejected: list[dict] = field(default_factory=list)  # scores
+
+    def best_possible(self) -> tuple[float, dict, dict] | None:
+        return max(self.possible, key=lambda p: p[0]) if self.possible else None
+
+
+def _match_titles(citation: dict, by_title: dict[str, list[dict]], exclude: Callable[[dict], bool] = lambda r: False) -> _TitleMatches:
+    """Score every candidate on its bibliographic fields and apply the title rule.
+
+    v1.1.0 (CM-112B f): a candidate is accepted only when its score passes, as before, and
+    the title rule says "agree". One whose title is in the review band, and whose supplied
+    author and year do not rule it out, is only reported.
+    """
+    out = _TitleMatches()
+    wanted = {k: v for k, v in citation.items() if k not in input_check.IDENTIFIERS}
+    for db_name, candidates in by_title.items():
+        accepted, rejected = [], []
+        for record in candidates:
+            if exclude(record):
+                continue
+            score = score_bibliographic_match(wanted, record)
+            if score["match_quality"] != "none":
+                accepted.append((score, record))
+                continue
+            rejected.append(score)
+        if accepted:
+            out.accepted[db_name] = max(accepted, key=lambda a: a[0]["confidence"])
+        elif rejected:
+            out.rejected.append(max(rejected, key=lambda s: s["confidence"]))
+    return out
+
+
+def _merged(matched: dict[str, tuple[dict, dict]], best_db: str, warnings: list[dict]) -> dict:
+    """Same-work filter (R3, v1.0.4) and Layer 3 merge of (score, record) per database."""
+    best_score, best_record = matched[best_db]
+    best_title_text = best_record.get("title")
+    kept: dict[str, tuple[dict, dict]] = {}
+    for db_name, (score, record) in matched.items():
+        other_title = record.get("title")
+        if (
+            db_name == best_db
+            or not normalize_title(other_title or "")
+            or not normalize_title(best_title_text or "")
+            or _title_similarity(best_title_text, other_title) >= SAME_WORK_TITLE_FLOOR
+            or subtitle_allowance(best_title_text, other_title)
+        ):
+            kept[db_name] = (score, record)
+            continue
+        warnings.append({
+            "source": "merge",
+            "level": "warning",
+            "message": f"excluded_{db_name}_title_disagrees_with_best_match",
+        })
+    records = [record for _, record in kept.values()]
+    merge = merge_canonical_records(records)
+    # If any DB's scorer capped the result, surface a warning.
+    if best_score.get("match_quality") == "medium" and any(
+            s.get("capped_at_medium_insufficient_input_fields", False) for s, _ in kept.values()):
+        warnings.append({"source": "scorer", "message": "capped_at_medium_insufficient_input_fields"})
+    return {
+        "verified": best_score.get("match_quality") in ("high", "medium", "low"),
+        "confidence": best_score.get("confidence", 0.0),
+        "match_quality": best_score.get("match_quality", "none"),
+        "databases_confirmed": sorted(kept),
+        "canonical": merge["canonical"],
+        "discrepancies": merge["discrepancies"],
+        "requires_review": best_score.get("requires_review", False),
+        "score_breakdown": best_score.get("score_breakdown"),
+        "records": records,
+    }
+
+
+def _needs_review(result: dict, note: str, warnings: list[dict]) -> None:
+    """The reason as a warning; a match becomes one that a person should look at, never better
+    than "medium"."""
+    if result["verified"]:
+        result["requires_review"] = True
+        if result["match_quality"] == "high":
+            result["match_quality"] = "medium"
+    warnings.append({"source": "input_check", "level": "warning", "message": note})
+
+
 async def _verify_citation(
     input_citation: dict,
     crossref: CrossrefClient,
@@ -429,8 +614,11 @@ async def _verify_citation(
     arxiv: ArxivClient | None = None,
     force_refresh: bool = False,
 ) -> dict:
-    """Phase 1.B verifyCitation: dispatch to all configured DBs in parallel,
-    apply candidate fall-through per DB, then merge with Layer 3.
+    """verifyCitation: ask the databases, compare what they hold with what was supplied, merge.
+
+    ``verified: true`` means that one real work was identified and that no supplied title or
+    identifier points to a different work. It does not mean that every field is correct;
+    ``input_check`` lists what differs (v1.1.0, CM-112B).
 
     When ``force_refresh=True`` the read-cache is bypassed and a fresh DB
     roundtrip is performed; the result is still written to cache on the way out.
@@ -451,191 +639,142 @@ async def _verify_citation(
             cached["warnings"] = warnings
             return cached
 
-    original_input = input_citation
-    first_author = _first_author_str(input_citation)
-    warnings: list[dict] = []
-    databases_queried: list[str] = []
-    databases_failed: list[str] = []
-
-    # v1.1.0: "PMID: 123" is used as 123; a PMID that cannot be read is dropped, with a warning.
-    if input_citation.get("pmid"):
-        pmid = clean_pmid(input_citation["pmid"])
-        input_citation = {**input_citation, "pmid": pmid}
-        if pmid is None:
-            warnings.append(_pmid_warning(original_input["pmid"]))
-
+    citation, warnings = _usable_input(input_citation)
     clients: dict[str, Any] = {"crossref": crossref}
+    run = _Run(clients, warnings)
     if pubmed is not None:
         clients["pubmed"] = pubmed
     if openalex is not None:
         if getattr(openalex, "enabled", True):
             clients["openalex"] = openalex
         else:
-            databases_failed.append("openalex")
+            run.failed.append("openalex")
             warnings.append(_disabled_warning("openalex"))
     if semantic_scholar is not None:
         clients["semantic_scholar"] = semantic_scholar
     # Phase 1.B.1: arXiv is opt-in. Only consult arXiv when the input carries
     # an explicit arxiv_id — for DOI/PMID/title inputs arXiv's coverage of
     # biomedical work is near-zero and the rate-limit cost is not worth it.
-    if arxiv is not None and input_citation.get("arxiv_id"):
+    if arxiv is not None and citation.get("arxiv_id"):
         clients["arxiv"] = arxiv
 
-    # Fan out across configured DBs.
-    tasks = [
-        _fetch_from_db(name, client, input_citation, first_author)
-        for name, client in clients.items()
-    ]
-    results = await asyncio.gather(*tasks, return_exceptions=False)
+    # First round: every database, by the first supplied identifier it can look up, else by title.
+    supplied = [k for k in input_check.IDENTIFIERS if citation.get(k)]
+    for kind in supplied:
+        if kind == supplied[0] or kind == "arxiv_id":
+            run.asked[kind] = {n for n in _LOOKUP_DBS[kind] if n in clients or run.broken(n)}
+    for name, (strategy, records) in (await run.fetch(citation, list(clients))).items():
+        if strategy != "metadata":
+            run.looked_up[name] = records
+        elif citation.get("title"):
+            run.by_title[name] = records
 
-    matched_by_db: dict[str, dict] = {}
-    per_db_score: dict[str, dict] = {}
-    rejected_scores: list[dict] = []
-    # v1.0.5 (CM-108F): a result with a budget skip is not cached at all (P3); one
-    # with an arXiv rate-limit is cached as degraded, 24 h (P5).
-    budget_skipped = False
-    rate_limited = False
-
-    for db_name, strategy, candidates, error in results:
-        databases_queried.append(db_name)
-        if strategy == "rate_limited":
-            # Soft warning — does NOT enter databases_failed.
-            warnings.append({
-                "source": db_name,
-                "level": "warning",
-                "message": f"{db_name} rate-limited; result may be incomplete",
-            })
-            rate_limited = True
-            continue
-        if strategy == "budget":
-            databases_failed.append(db_name)
-            warnings.append(_budget_warning(db_name))
-            budget_skipped = True
-            continue
-        if error is not None:
-            databases_failed.append(db_name)
-            detail = f"{type(error).__name__}: {redact_query_string_in_text(str(error))}"
-            warnings.append({
-                "source": db_name,
-                "level": "error",
-                "message": f"{db_name} request failed: {detail}",
-            })
-            # v1.0.5 (CM-108F P7): logged once, redacted, as resolveIdentifier does.
-            logger.warning("verifyCitation: %s failed: %s", db_name, detail)
-            continue
-        if not candidates:
-            continue
-        best = _select_best_candidate(input_citation, candidates)
-        if best is None:
-            continue
-        if best.get("passed"):
-            matched_by_db[db_name] = best["record"]
-            per_db_score[db_name] = best["score"]
-        else:
-            rejected_scores.append(best["score"])
-
-    if not matched_by_db:
-        # No DB confirmed. Pick the most-informative score_breakdown from the
-        # rejected pool (highest confidence; ties broken by presence of rejected_by).
-        score_breakdown = None
-        if rejected_scores:
-            rejected_scores.sort(
-                key=lambda s: s.get("confidence", 0.0),
-                reverse=True,
-            )
-            score_breakdown = rejected_scores[0].get("score_breakdown")
-        result = {
-            "verified": False,
-            "confidence": 0.0,
-            "match_quality": "none",
-            "databases_confirmed": [],
-            "databases_queried": sorted(databases_queried),
-            "databases_failed": sorted(databases_failed),
-            "canonical": _empty_canonical_from_input(original_input),
-            "discrepancies": [],
-            "requires_review": False,
-            "warnings": warnings,
-            "score_breakdown": score_breakdown,
-        }
-        # v1.1.0: a miss is cached only when every database answered. A failed or
-        # rate-limited one may hold the paper, and the miss would outlast the failure.
-        if not databases_failed and not rate_limited:
-            await cache.set(cache_key, result, type_="verify_citation_result", ttl_seconds=_TTL_NO_MATCH)
-        return result
-
-    # Choose a representative score from the matched DBs. Prefer the highest-confidence
-    # one; among equal confidences prefer an identifier-layer score (R5, v1.0.4);
-    # otherwise the fan-out order (max() keeps the first maximal entry).
-    best_db = max(
-        per_db_score.items(),
-        key=lambda kv: (
-            kv[1].get("confidence", 0.0),
-            (kv[1].get("score_breakdown") or {}).get("layer") == "identifier",
-        ),
-    )
-    best_score = best_db[1]
-
-    # Same-work filter before the merge (R3, v1.0.4): keep a confirmed record only if
-    # its title agrees with the best record's title, or it has no title.
-    best_title = matched_by_db[best_db[0]].get("title")
-    for db_name in list(per_db_score):
-        if db_name == best_db[0]:
-            continue
-        other_title = matched_by_db[db_name].get("title")
-        if not normalize_title(other_title or "") or not normalize_title(best_title or ""):
-            continue
-        if (
-            _title_similarity(best_title, other_title) >= SAME_WORK_TITLE_FLOOR
-            or subtitle_allowance(best_title, other_title)
-        ):
-            continue
-        del per_db_score[db_name]
-        del matched_by_db[db_name]
-        warnings.append({
-            "source": "merge",
-            "level": "warning",
-            "message": f"excluded_{db_name}_title_disagrees_with_best_match",
-        })
-    matched_records = list(matched_by_db.values())
-
-    # Layer 3 merge.
-    merge = merge_canonical_records(matched_records)
-    canonical = merge["canonical"]
-    discrepancies = merge["discrepancies"]
-
-    # Aggregate cap flag: if any DB's scorer capped the result, surface a warning.
-    capped = any(
-        s.get("capped_at_medium_insufficient_input_fields", False)
-        for s in per_db_score.values()
-    )
-    if capped and best_score.get("match_quality") == "medium":
-        warnings.append({"source": "scorer", "message": "capped_at_medium_insufficient_input_fields"})
-
-    confirmed_dbs = sorted(per_db_score.keys())
-
+    outcome = await _decide(citation, supplied, run)
+    records = outcome.pop("records")
+    check = outcome.pop("check")
     result = {
-        "verified": best_score.get("match_quality") in ("high", "medium", "low"),
-        "confidence": best_score.get("confidence", 0.0),
-        "match_quality": best_score.get("match_quality", "none"),
-        "databases_confirmed": confirmed_dbs,
-        "databases_queried": sorted(databases_queried),
-        "databases_failed": sorted(databases_failed),
-        "canonical": canonical,
-        "discrepancies": discrepancies,
-        "requires_review": best_score.get("requires_review", False),
+        "verified": outcome["verified"],
+        "confidence": outcome["confidence"],
+        "match_quality": outcome["match_quality"],
+        "databases_confirmed": outcome["databases_confirmed"],
+        "databases_queried": sorted(run.queried),
+        "databases_failed": sorted(run.failed),
+        "canonical": outcome["canonical"] or _empty_canonical_from_input(input_citation),
+        "discrepancies": outcome["discrepancies"],
+        "requires_review": outcome["requires_review"],
         "warnings": warnings,
-        "score_breakdown": best_score.get("score_breakdown"),
+        "score_breakdown": outcome["score_breakdown"],
+        "input_check": None,
     }
+    if not (input_check.nothing_to_compare(citation) and check["status"] == input_check.AGREES):
+        result["input_check"] = input_check.build(citation, check.pop("status"), records, **check)
 
-    # v1.0.5: a match is cached for 14 days only when every queried database answered
-    # (C6), arXiv included (CM-108F P5); a result missing a database gets 24 h, so the
-    # gap is refilled soon. A result with a budget skip is not cached (CM-108F P3): it
-    # reflects this call's budget, not the databases.
-    clean = not result["databases_failed"] and not rate_limited
-    ttl = _TTL_MATCH if (result["match_quality"] != "none" and clean) else _TTL_NO_MATCH
-    if not budget_skipped:
-        await cache.set(cache_key, result, type_="verify_citation_result", ttl_seconds=ttl)
+    # Cache. A result with a budget skip reflects this call's budget, not the databases, and is
+    # not kept (CM-108F P3). v1.1.0: neither is anything short of a match when a database failed
+    # or was rate-limited, because the miss would outlast the failure. A match keeps 14 days
+    # when every database answered (C6) and every supplied identifier was found, else 24 hours.
+    if run.skipped or (run.degraded and not result["verified"]):
+        return result
+    lasting = result["verified"] and not run.degraded and not check["not_found"]
+    await cache.set(cache_key, result, type_="verify_citation_result",
+                    ttl_seconds=_TTL_MATCH if lasting else _TTL_NO_MATCH)
     return result
+
+
+async def _decide(citation: dict, supplied: list[str], run: _Run) -> dict:
+    """Which record the citation names, if any. Returns the result fields plus ``records`` (what
+    the supplied fields are compared with) and ``check`` (arguments for input_check.build)."""
+    check: dict[str, Any] = {"status": None, "kind": None, "not_found": [], "not_checked": [],
+                             "others": [], "title_search": None}
+
+    # The first supplied identifier that a database holds decides which record to compare.
+    for kind in supplied:
+        held = run.holders(kind, citation[kind])
+        if held:
+            check["kind"] = kind
+            return await _decide_by_identifier(citation, supplied, kind, held, run, check)
+        if run.not_answered(kind):
+            check["not_checked"].append(kind)
+            break
+        check["not_found"].append(kind)
+        break
+    return await _decide_by_title(citation, run, check)
+
+
+async def _decide_by_identifier(
+    citation: dict, supplied: list[str], kind: str, held: dict[str, dict], run: _Run, check: dict,
+) -> dict:
+    """An identifier was found: its record, or records, against the supplied title and the other
+    supplied identifiers."""
+    title = citation.get("title")
+    records = list(held.values())
+    score = score_match({kind: citation[kind]}, records[0])
+    best = best_title(title, [r.get("title") for r in records])
+    best_db = next((n for n, r in held.items() if best and r.get("title") == best[2]), next(iter(held)))
+    matched = {name: (score, record) for name, record in held.items()}
+
+    # Databases that were searched by title add their record when it is the same work. So does
+    # one that was asked for the identifier and answered with a record under another one.
+    by_title = {n: c for n, c in run.by_title.items() if n not in matched}
+    matched.update(_match_titles(citation, by_title).accepted)
+    matched.update(_match_titles(citation, {n: c for n, c in run.looked_up.items() if n not in matched}).accepted)
+    result = _merged({n: matched[n] for n in run.clients if n in matched}, best_db, run.warnings)
+    check["status"] = input_check.AGREES
+    return {**result, "check": check}
+
+
+async def _decide_by_title(citation: dict, run: _Run, check: dict) -> dict:
+    """No identifier was supplied, or none was found: the supplied title decides."""
+    title = citation.get("title")
+    for name, records in run.looked_up.items():  # answered with a record under another identifier
+        if records:
+            run.by_title.setdefault(name, records)
+    matches = _match_titles(citation, run.by_title)
+    if matches.accepted:
+        accepted = {n: matches.accepted[n] for n in run.clients if n in matches.accepted}
+        best_db = max(accepted, key=lambda n: accepted[n][0]["confidence"])
+        result = _merged(accepted, best_db, run.warnings)
+        check["status"] = input_check.AGREES
+        return {**result, "check": check}
+
+    result = _no_match(matches)
+    return {**result, "check": check}
+
+
+def _no_match(matches: _TitleMatches) -> dict:
+    """No record was adopted. The breakdown is that of the best rejected candidate."""
+    best = max(matches.rejected, key=lambda s: s["confidence"], default=None)
+    return {
+        "verified": False,
+        "confidence": 0.0,
+        "match_quality": "none",
+        "databases_confirmed": [],
+        "canonical": None,
+        "discrepancies": [],
+        "requires_review": False,
+        "score_breakdown": best["score_breakdown"] if best else None,
+        "records": [],
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -875,7 +1014,7 @@ async def _resolve_identifier(
         databases_failed.append("openalex")
         warnings.append(_disabled_warning("openalex"))
     if from_type == "pmid" and clean_pmid(identifier) is None:
-        warnings.append(_pmid_warning(identifier))
+        warnings.append(_unusable_warning("PMID", identifier))
 
     tasks: list[Awaitable[None]] = []
     # Phase 1.B.1: arXiv is queried for from_type='arxiv' only. For all other

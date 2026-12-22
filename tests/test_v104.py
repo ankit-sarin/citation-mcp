@@ -75,7 +75,7 @@ LSD = rec("crossref", doi="10.5040/9781350101272", title="All You Need Is LSD",
 
 TOP_KEYS = {"verified", "confidence", "match_quality", "databases_confirmed", "databases_queried",
             "databases_failed", "canonical", "discrepancies", "requires_review", "warnings",
-            "score_breakdown"}
+            "score_breakdown", "input_check"}  # input_check: v1.1.0 (CM-112B c)
 CANON_KEYS = {"doi", "pmid", "arxiv_id", "openalex_id", "paper_id", "title", "authors", "journal",
               "journal_iso_abbrev", "volume", "issue", "pages", "abstract", "type", "year",
               "citation_count", "sources"}

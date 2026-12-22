@@ -1,0 +1,217 @@
+"""Comparing what the caller supplied with what the databases hold (v1.1.0, CM-112B).
+
+Pure functions, no I/O. They fill ``input_check`` in every verifyCitation result. The
+differences listed there are information for the caller; server.py alone decides
+``verified``.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any, Iterable
+
+from .scoring import (
+    _author_to_string,
+    _normalize_arxiv,
+    _normalize_pmid,
+    journals_match,
+    normalize_author_surname,
+    normalize_doi,
+    normalize_journal,
+)
+from .title_rule import AGREE, CONFLICT, best_title, title_differences
+
+IDENTIFIERS = ("doi", "pmid", "arxiv_id")
+_NORMALIZE = {"doi": normalize_doi, "pmid": _normalize_pmid, "arxiv_id": _normalize_arxiv}
+
+# Values of input_check.status, besides None (nothing was found to compare with).
+AGREES = "agrees"
+REVIEW = "review"
+CONFLICTS = "conflict"
+NOT_FOUND = "identifier_not_found"
+NOT_CHECKED = "identifier_not_checked"
+YEAR_CONFLICT = "year_conflict"
+
+
+def identifier_key(kind: str, value: Any) -> str:
+    """The comparable form of an identifier; "" when there is none."""
+    return _NORMALIZE[kind](str(value)) if value else ""
+
+
+def carries(record: dict, kind: str, value: Any) -> bool:
+    key = identifier_key(kind, value)
+    return bool(key) and identifier_key(kind, record.get(kind)) == key
+
+
+def values_held(records: Iterable[dict], kind: str) -> set[str]:
+    return {key for r in records if (key := identifier_key(kind, r.get(kind)))}
+
+
+def contradicts(record: dict, records: Iterable[dict]) -> bool:
+    """True when ``record`` has a DOI or PMID and ``records`` hold only other ones."""
+    records = list(records)
+    for kind in ("doi", "pmid"):
+        own, held = identifier_key(kind, record.get(kind)), values_held(records, kind)
+        if own and held and own not in held:
+            return True
+    return False
+
+
+def same_work(records: list[dict], other: dict, other_kind: str) -> str:
+    """Do ``records`` (found by one supplied identifier) and ``other`` (found by a second one,
+    of kind ``other_kind``) describe one work? ``agree``, ``review`` or ``conflict``.
+
+    The same DOI settles it. Otherwise the records must not already hold a different value of
+    the second identifier or a different DOI, and the titles decide.
+    """
+    dois = values_held(records, "doi")
+    own = identifier_key("doi", other.get("doi"))
+    if own and own in dois:
+        return AGREE
+    if values_held(records, other_kind) or (own and dois):
+        return CONFLICT
+    best = best_title(other.get("title"), [r.get("title") for r in records])
+    return best[0] if best else REVIEW
+
+
+# ---------------------------------------------------------------------------
+# Field differences
+# ---------------------------------------------------------------------------
+
+
+def surnames_agree(a: str, b: str) -> bool:
+    """Equal, or one is part of the other: databases split compound surnames differently."""
+    x, y = a.split(), b.split()
+    return bool(x and y) and ("".join(x) == "".join(y) or set(x) <= set(y) or set(y) <= set(x))
+
+
+def _surnames(authors: Any) -> list[str]:
+    names = [normalize_author_surname(_author_to_string(a)) for a in (authors or [])]
+    return [n for n in names if n]
+
+
+def first_author_agrees(citation: dict, records: Iterable[dict]) -> bool | None:
+    """Does any record have the supplied first author first? None when nothing can be compared."""
+    supplied = _surnames((citation.get("authors") or [])[:1])
+    held = [s for r in records if (s := _surnames((r.get("authors") or [])[:1]))]
+    if not supplied or not held:
+        return None
+    return any(surnames_agree(supplied[0], s[0]) for s in held)
+
+
+def _abbreviates(short: str, full: str) -> bool:
+    """"br j surg" for "british journal of surgery": each word of ``short`` starts like a word of
+    ``full``, in order, and its letters appear in that word in order."""
+    words = iter(full.split())
+    for part in short.split():
+        for word in words:
+            letters = iter(word)
+            if word[0] == part[0] and all(c in letters for c in part):
+                break
+        else:
+            return False
+    return True
+
+
+def journals_agree(a: Any, b: Any) -> bool:
+    if journals_match(str(a), str(b)):
+        return True
+    x, y = normalize_journal(str(a)), normalize_journal(str(b))
+    if not x or not y:
+        return True
+    return _abbreviates(x, y) or _abbreviates(y, x)
+
+
+def differences(citation: dict, records: list[dict]) -> dict[str, dict]:
+    """The supplied author, year and journal that no record agrees with."""
+    out: dict[str, dict] = {}
+    if first_author_agrees(citation, records) is False:
+        held = next(r["authors"] for r in records if _surnames((r.get("authors") or [])[:1]))
+        out["first_author"] = {"supplied": _author_to_string(citation["authors"][0]),
+                               "record": _author_to_string(held[0])}
+    others = _surnames((citation.get("authors") or [])[1:])
+    held_names = [n for r in records for n in _surnames(r.get("authors"))]
+    if others and held_names:
+        absent = [o for o in others if not any(surnames_agree(o, n) for n in held_names)]
+        if absent:
+            out["other_authors"] = {"supplied": absent, "record": list(dict.fromkeys(held_names))[:20]}
+    year = citation.get("year")
+    years = [r["year"] for r in records if isinstance(r.get("year"), int)]
+    if year is not None and years and all(abs(year - y) > 1 for y in years):
+        out["year"] = {"supplied": year, "record": min(years)}
+    journal = citation.get("journal")
+    journals = [j for r in records for j in (r.get("journal"), r.get("journal_iso_abbrev")) if j]
+    if journal and journals and not any(journals_agree(journal, j) for j in journals):
+        out["journal"] = {"supplied": journal, "record": journals[0]}
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Building input_check
+# ---------------------------------------------------------------------------
+
+_BRIEF = ("source", "doi", "pmid", "arxiv_id", "openalex_id", "title", "authors", "year", "journal")
+
+
+def brief(record: dict | None, title: Any) -> dict | None:
+    """The part of a record worth showing beside a result that did not adopt it."""
+    if record is None:
+        return None
+    best = best_title(title, [record.get("title")])
+    return {**{k: record.get(k) for k in _BRIEF},
+            "title_similarity": round(best[1], 4) if best else None,
+            "title_verdict": best[0] if best else None}
+
+
+def build(
+    citation: dict,
+    status: str | None,
+    records: list[dict],
+    *,
+    kind: str | None = None,
+    not_found: Iterable[str] = (),
+    not_checked: Iterable[str] = (),
+    others: Iterable[dict] = (),
+    title_search: dict | None = None,
+) -> dict:
+    """input_check for one result. ``records`` are the ones the supplied fields are compared with."""
+    title = citation.get("title")
+    best = best_title(title, [r.get("title") for r in records])
+    identifier = None
+    supplied = [k for k in IDENTIFIERS if citation.get(k)]
+    if supplied:
+        kind = kind or supplied[0]
+        identifier = {
+            "type": kind,
+            "supplied": citation[kind],
+            "supplied_title": title,
+            "record_title": best[2] if best else next((r["title"] for r in records if r.get("title")), None),
+            "title_similarity": round(best[1], 4) if best else None,
+            "not_found": list(not_found),
+            "not_checked": list(not_checked),
+            "other_identifiers": list(others),
+        }
+    return {
+        "status": status,
+        "identifier": identifier,
+        "differences": differences(citation, records),
+        "title_differences": title_differences(title, best[2]) if best else None,
+        "title_search": title_search,
+    }
+
+
+def nothing_to_compare(citation: dict) -> bool:
+    """True when the caller gave one identifier and nothing else that can be checked against it."""
+    supplied = sum(1 for k in IDENTIFIERS if citation.get(k))
+    return supplied == 1 and not any(
+        citation.get(k) for k in ("title", "authors", "journal")) and citation.get("year") is None
+
+
+_ARXIV_URL_RE = re.compile(r"^https?://(?:www\.)?arxiv\.org/(?:abs|pdf)/(.+?)(?:\.pdf)?$", re.IGNORECASE)
+
+
+def clean_arxiv(value: Any) -> str:
+    """An arXiv ID given as a URL, reduced to the ID; anything else unchanged."""
+    text = str(value).strip()
+    m = _ARXIV_URL_RE.match(text)
+    return m.group(1) if m else text
