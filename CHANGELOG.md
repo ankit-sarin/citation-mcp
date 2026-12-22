@@ -10,7 +10,7 @@ tagged release (SDK host-check disable, commit `b9c50aa`) shipped without
 a corresponding source-pin bump. v0.3.3 brings the pin in sync with the
 tag history.
 
-## [1.1.0] — unreleased
+## [1.1.0] — 2026-12-22
 
 Correctness release. Verified results from earlier versions need care; read the first entry.
 
