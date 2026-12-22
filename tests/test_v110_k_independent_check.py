@@ -29,7 +29,7 @@ async def test_1_two_editions_are_not_merged(cache, monkeypatch):
     r = await World([S20]).verify(cite(S20), cache)
     assert r["verified"] is True
     assert (r["canonical"]["doi"], r["canonical"]["pmid"], r["canonical"]["title"]) == (S20["doi"], S20["pmid"], S20["title"])
-    assert "crossref" not in r["databases_confirmed"] and "excluded_crossref" in messages(r)
+    assert "crossref" not in r["databases_confirmed"]  # refused by the title rule since CM-112C R1
 
 
 async def test_1_two_papers_with_one_title_are_not_merged(cache, monkeypatch):

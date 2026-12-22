@@ -3,10 +3,10 @@
 Pure functions, no I/O. The cut-offs were set in CM-112A and checked on a fresh sample
 in CM-112B; docs/READOUT_CM112A.md and docs/READOUT_CM112B.md hold the measurements.
 
-    agree     similarity >= 0.90, or the subtitle allowance applies, or one title is
-              contained in the other (>= 0.98) and the shorter has at least three words
+    agree     similarity >= 0.90, or the subtitle allowance applies, or the words of the
+              shorter title (at least three) stand together and in order in the longer one
     conflict  similarity < 0.70 and rescoring < 0.90
-    review    anything else
+    review    anything else, and titles that would agree but differ in a number (CM-112C)
 
 A title altered by one or two words can still agree. ``title_differences`` lists the
 words that differ so that a caller can see it.
@@ -18,10 +18,9 @@ from typing import Any, Iterable
 
 from rapidfuzz import fuzz
 
-from .scoring import _title_similarity, normalize_title, subtitle_allowance
+from .scoring import _title_similarity, normalize_title, subtitle_allowance, title_numbers, title_numbers_differ
 
 AGREE_SIMILARITY = 0.90
-AGREE_CONTAINMENT = 0.98
 CONFLICT_SIMILARITY = 0.70
 CONFLICT_RESCORE = 0.90
 CONTAINED_MIN_WORDS = 3
@@ -40,7 +39,8 @@ def usable_title(title: Any) -> str | None:
 
 
 def _rescore(a: str, b: str) -> float:
-    """The best of the token-set ratio and the containment of the shorter title in the longer."""
+    """The best of the token-set ratio and the partial ratio. It only keeps a title out of
+    ``conflict``; it never makes two titles agree."""
     x, y = normalize_title(a), normalize_title(b)
     return max(fuzz.token_set_ratio(x, y), fuzz.partial_ratio(x, y)) / 100.0
 
@@ -50,14 +50,23 @@ def title_verdict(supplied: Any, record: Any) -> str | None:
     a, b = usable_title(supplied), usable_title(record)
     if a is None or b is None:
         return None
+    return _verdict(a, b)
+
+
+def _contained(a: str, b: str) -> bool:
+    """The shorter title's words, at least three, stand together and in order in the longer one."""
+    x, y = sorted((normalize_title(a).split(), normalize_title(b).split()), key=len)
+    return len(x) >= CONTAINED_MIN_WORDS and any(y[i:i + len(x)] == x for i in range(len(y) - len(x) + 1))
+
+
+def _verdict(a: str, b: str) -> str:
     similarity = _title_similarity(a, b)
-    if similarity >= AGREE_SIMILARITY or subtitle_allowance(a, b):
-        return AGREE
-    rescored = _rescore(a, b)
-    shorter = min(len(normalize_title(a).split()), len(normalize_title(b).split()))
-    if rescored >= AGREE_CONTAINMENT and shorter >= CONTAINED_MIN_WORDS:
-        return AGREE
-    if similarity < CONFLICT_SIMILARITY and rescored < CONFLICT_RESCORE:
+    if subtitle_allowance(a, b) or _contained(a, b):
+        return REVIEW if title_numbers_differ(a, b) else AGREE
+    if similarity >= AGREE_SIMILARITY:
+        # Neither is a shortened form of the other, so a number in only one of them counts too.
+        return REVIEW if title_numbers_differ(a, b) or title_numbers(a) != title_numbers(b) else AGREE
+    if similarity < CONFLICT_SIMILARITY and _rescore(a, b) < CONFLICT_RESCORE:
         return CONFLICT
     return REVIEW
 

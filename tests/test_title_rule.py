@@ -26,15 +26,15 @@ def test_verdict(supplied, record, expected):
     assert title_verdict(record, supplied) == expected
 
 
-@pytest.mark.parametrize("similarity,rescored,words,expected", [
-    (0.90, 0.0, 9, "agree"), (0.899, 0.0, 9, "review"),
-    (0.70, 0.0, 9, "review"), (0.699, 0.899, 9, "conflict"), (0.699, 0.90, 9, "review"),
-    (0.10, 0.98, 3, "agree"), (0.10, 0.979, 3, "review"), (0.10, 0.98, 2, "review"),
+@pytest.mark.parametrize("similarity,rescored,expected", [
+    (0.90, 0.0, "agree"), (0.899, 0.0, "review"),
+    (0.70, 0.0, "review"), (0.699, 0.899, "conflict"), (0.699, 0.90, "review"),
+    (0.10, 1.0, "review"),  # rescoring alone never makes two titles agree (CM-112C R1)
 ])
-def test_cut_offs(monkeypatch, similarity, rescored, words, expected):
+def test_cut_offs(monkeypatch, similarity, rescored, expected):
     monkeypatch.setattr(t, "_title_similarity", lambda a, b: similarity)
     monkeypatch.setattr(t, "_rescore", lambda a, b: rescored)
-    assert title_verdict(" ".join(f"a{i}" for i in range(words)), " ".join(f"b{i}" for i in range(12))) == expected
+    assert title_verdict("hernia repair in adults", "gastric bypass for everyone") == expected
 
 
 @pytest.mark.parametrize("absent", [None, "", "  ", "...", 5])

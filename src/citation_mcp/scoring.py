@@ -323,14 +323,22 @@ def _title_main_part(title: str) -> str:
     return title[: m.start()] if m else title
 
 
-_ROMAN = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8", "ix": "9", "x": "10"}
+_NUMBER_WORDS = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7", "viii": "8", "ix": "9", "x": "10",
+                 "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7", "eight": "8",
+                 "nine": "9", "ten": "10", "eleven": "11", "twelve": "12"}
+
+
+def title_numbers(title: str | None) -> set[str]:
+    """The numbers in a title: digits, Roman numerals and number words."""
+    words = re.findall(r"\d+|[a-z]+", normalize_title(title or ""))
+    return {_NUMBER_WORDS.get(w) or w.lstrip("0") or "0" for w in words if w.isdigit() or w in _NUMBER_WORDS}
 
 
 def title_numbers_differ(a: str | None, b: str | None) -> bool:
-    """True when both titles carry numbers and each has one the other lacks: "statistics, 2020"
-    and "statistics, 2021", or "part I" and "part II" (v1.1.0). Such records are not merged."""
-    x, y = ({_ROMAN.get(w, w) for w in re.findall(r"\d+|[a-z]+", normalize_title(t or "")) if w.isdigit() or w in _ROMAN}
-            for t in (a, b))
+    """True when each title has a number that the other lacks: "statistics, 2020" and
+    "statistics, 2021", "part I" and "part II".
+    Such titles do not agree, and such records are not merged (v1.1.0)."""
+    x, y = title_numbers(a), title_numbers(b)
     return not (x <= y or y <= x)
 
 
