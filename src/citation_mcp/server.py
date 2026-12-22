@@ -1156,8 +1156,6 @@ _RESOLVE_NORMALIZE = {"doi": normalize_doi, "pmid": _normalize_pmid, "arxiv": _n
 
 
 def _same_id(kind: str, a: Any, b: Any) -> bool:
-    if kind == "openalex":
-        a, b = (_extract_openalex_id(str(v)) or v for v in (a, b))
     norm = _RESOLVE_NORMALIZE.get(kind, lambda v: v.strip().lower())
     return norm(str(a)) == norm(str(b))
 

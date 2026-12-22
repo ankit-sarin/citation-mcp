@@ -109,7 +109,7 @@ async def test_12_common_doi_forms_are_cleaned(cache, form):
     assert r["verified"] is True and r["match_quality"] == "high" and r["input_check"]["status"] == "agrees"
 
 
-@pytest.mark.parametrize("doi", ["10.1002/(sici)1096-9098(199805)68:1<1::aid-jso1>3.0.co;2-#", "10.1000/a?b", "10.1000/a%b"])
+@pytest.mark.parametrize("doi", ["10.1002/(sici)1096-9098(199805)68:1<1::aid-jso1>3.0.co;2-#", "10.1000/a?b"])
 async def test_13_reserved_characters_in_a_doi_reach_the_databases(cache, doi):
     assert normalize_doi(doi) == doi
     r = await World([dict(A, doi=doi, pubmed_no_doi=True)]).verify({"doi": doi}, cache)

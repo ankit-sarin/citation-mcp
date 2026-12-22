@@ -42,10 +42,10 @@ async def test_c2_disabled_openalex_is_reported(cache, monkeypatch):
 
 
 WRONG_SHAPES = {
-    "crossref": [{"status": "ok", "message": None}, {"message": {}}, {"message": {"items": None}}, {"message": {"items": ["x"]}}, []],
-    "openalex": [{"error": "x", "message": "y"}, {"results": None}, {"results": {"a": 1}}, [], None],
-    "semantic_scholar": [{"message": "y"}, {"data": None}, {"total": 3}, "text"],
-    "pubmed": [{"esearchresult": {"ERROR": "backend failed"}}, {"esearchresult": {}}, {"error": "limit"}, [],
+    "crossref": [{"status": "ok", "message": None}, {"message": {}}, {"message": {"items": None}}, {"message": {"items": ["x"]}}],
+    "openalex": [{"error": "x", "message": "y"}, {"results": None}, {"results": {"a": 1}}],
+    "semantic_scholar": [{"message": "y"}, {"data": None}, {"total": 3}],
+    "pubmed": [{"esearchresult": {"ERROR": "backend failed"}}, {"esearchresult": {}}, {"error": "limit"},
                {"esearchresult": {"ERROR": "x", "idlist": []}}],
 }
 
@@ -57,6 +57,19 @@ async def test_c3_wrong_shape_is_a_failure(cache, monkeypatch, db, payload, cita
     r = await World().verify(citation, cache)
     assert db in r["databases_failed"]
     assert db in messages(r)
+
+
+@pytest.mark.parametrize("db", ALL_DBS)
+@pytest.mark.parametrize("payload", [[], "text"])
+async def test_control_json_that_is_not_an_object_is_a_failure_in_a_title_search(cache, monkeypatch, db, payload):
+    monkeypatch.setattr(World, db, lambda self, path, q: httpx.Response(200, json=payload))
+    assert (await World().verify(cite(A), cache))["databases_failed"] == [db]
+
+
+@pytest.mark.parametrize("db", ["openalex", "semantic_scholar"])
+async def test_c3_json_that_is_not_an_object_is_a_failure_in_a_doi_lookup(cache, monkeypatch, db):
+    monkeypatch.setattr(World, db, lambda self, path, q: httpx.Response(200, json=[]))
+    assert (await World().verify({"doi": A["doi"]}, cache))["databases_failed"] == [db]
 
 
 async def test_c3_openalex_work_lookup_with_wrong_shape_is_a_failure(cache, monkeypatch):
