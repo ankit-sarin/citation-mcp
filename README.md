@@ -28,8 +28,10 @@ which lists what differs, and look at every result with `requires_review: true`.
 
 - **A changed title can pass.** Titles are compared with a tolerance for subtitles, punctuation
   and small differences between databases. In a test of 50 real titles altered by replacing a
-  word or two so that the meaning changed, 30 still agreed and 20 were sent to review.
-  `input_check.title_differences` showed the changed words in all 50.
+  word or two so that the meaning changed, 32 still agreed and 18 were sent to review.
+  `input_check.title_differences` showed the changed words in all 50. This holds also when the
+  supplied identifier belongs to that very similar title ("IV antibiotics for appendicitis"
+  and "Oral antibiotics for appendicitis").
 - **A shortened title can pass** as the longer one when its words, at least three, stand
   together and in order in it, also when the part left out is a number ("statistics" for
   "statistics, 2021"). Titles in which each has a number or a Greek letter that the other
@@ -46,6 +48,8 @@ which lists what differs, and look at every result with `requires_review: true`.
   identifier is supplied and the title is not close.
 - **Two DOIs of one paper**, or a preprint's DOI beside the PMID of the published version, are
   reported as a conflict between identifiers.
+- **A short title worded differently in two databases** ("MRI" and "magnetic resonance imaging")
+  can give a conflict although DOI and PMID are correct, when PubMed's record has no DOI.
 - **A bare identifier is only looked up.** With no title supplied, nothing shows that it is the
   identifier you meant.
 - **Authors, year and journal** that differ are listed in `input_check.differences`. By
