@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 import os
+import sys
 from dataclasses import dataclass
 from typing import Mapping
 
@@ -24,6 +25,10 @@ _SETTINGS: dict[str, tuple[str, float]] = {
     "CITEIDENTITY_RATE_PUBMED": ("pubmed", 7.0),  # with an NCBI key; keyless stays 3/s
     "CITEIDENTITY_BULK_BUDGET_SECONDS": ("bulk_budget_seconds", 210.0),
 }
+
+# v1.2.0 (CI-03): the prefix used before the server was renamed. Never read, only refused.
+_OLD_PREFIX = "CITATION_MCP_"
+_NEW_PREFIX = "CITEIDENTITY_"
 
 
 class ConfigError(ValueError):
@@ -50,8 +55,26 @@ def _bounded(name: str, raw: str, low: float, high: float, unit: str) -> float:
     return value
 
 
+def refuse_old_settings(environ: Mapping[str, str] | None = None) -> None:
+    """Exit with status 2 if a setting under the old prefix is present, even an empty one.
+
+    Its value would otherwise be ignored without a word. Every transport passes through
+    load_rate_config, which calls this; the CLI also calls it before its own checks.
+    """
+    env = os.environ if environ is None else environ
+    old = sorted(name for name in env if name.startswith(_OLD_PREFIX))
+    if not old:
+        return
+    for name in old:
+        new = _NEW_PREFIX + name.removeprefix(_OLD_PREFIX)
+        print(f"error: {name} is an old setting name; it is now {new}", file=sys.stderr)
+    print("       rename it where it is set, then start again", file=sys.stderr)
+    sys.exit(2)
+
+
 def load_rate_config(environ: Mapping[str, str] | None = None) -> RateConfig:
     env = os.environ if environ is None else environ
+    refuse_old_settings(env)
     values: dict[str, float] = {}
     for name, (attr, default) in _SETTINGS.items():
         raw = env.get(name)

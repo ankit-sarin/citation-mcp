@@ -47,7 +47,7 @@ def _config_error_exit(err: Exception) -> None:
 
 
 def main() -> None:
-    from .config import ConfigError
+    from .config import ConfigError, refuse_old_settings
 
     parser = argparse.ArgumentParser(
         prog="citeidentity",
@@ -71,6 +71,7 @@ def main() -> None:
         help="Bind port for HTTP transport (default: 8080).",
     )
     args = parser.parse_args()
+    refuse_old_settings()
 
     if args.transport == "stdio":
         try:

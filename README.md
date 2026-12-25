@@ -1,4 +1,6 @@
-# citeidentity
+# CiteIdentity
+
+CiteIdentity was released as citation-mcp up to version 1.1.0. Earlier versions keep that name in their tags, release notes and Zenodo records.
 
 A self-hosted Model Context Protocol server for citation verification, integrity,
 and discovery — built to complement Anthropic's hosted PubMed connector and

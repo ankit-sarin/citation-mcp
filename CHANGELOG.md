@@ -10,6 +10,17 @@ tagged release (SDK host-check disable, commit `b9c50aa`) shipped without
 a corresponding source-pin bump. v0.3.3 brings the pin in sync with the
 tag history.
 
+## [1.2.0] — unreleased
+
+Renamed from citation-mcp to CiteIdentity. No matching decision and no tool result changes.
+
+- Distribution, import package and command are now `citeidentity`.
+- Settings use the prefix `CITEIDENTITY_`. The server refuses to start, with status 2, if a setting with the old prefix is present.
+- The product name sent to the scholarly databases is `citeidentity`. The contact address is unchanged.
+- Default addresses, paths and the harness configuration folder use the new name.
+- The `mcp` dependency is bounded below version 2.
+- Tool names (`verifyCitation`, `bulkVerifyCitations`, `resolveIdentifier`) are unchanged.
+
 ## [1.1.0] — 2026-12-22
 
 Correctness release. Verified results from earlier versions need care; read the first entry.
