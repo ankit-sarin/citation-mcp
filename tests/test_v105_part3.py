@@ -11,7 +11,7 @@ V8  redaction stops at quotes and commas
 V9  the verify path's own redaction call is what protects a non-HTTP error's text
 V10 verify logs a contained error once, redacted
 
-HTTP tests replace all five client classes in citation_mcp.server with subclasses on mock
+HTTP tests replace all five client classes in citeidentity.server with subclasses on mock
 transports, so nothing leaves the process.
 """
 
@@ -46,9 +46,9 @@ from tests.conftest import (
 DAY = 24 * 60 * 60
 FROZEN = lambda: 0.0  # noqa: E731
 SIGNING_KEY = "x" * 64
-ISSUER = "https://citation-mcp.example.com"
-AUDIENCE = "https://citation-mcp.example.com/"
-HOST = "citation-mcp.example.com"
+ISSUER = "https://citeidentity.example.com"
+AUDIENCE = "https://citeidentity.example.com/"
+HOST = "citeidentity.example.com"
 
 
 # ---------------------------------------------------------------------------
@@ -58,12 +58,12 @@ HOST = "citation-mcp.example.com"
 
 def _install_recording_clients(monkeypatch, s2_starts: list[float] | None = None):
     """Make every client the lifespan builds a mock-transport client, and record it."""
-    from citation_mcp import server as S
-    from citation_mcp.databases.arxiv import ArxivClient
-    from citation_mcp.databases.crossref import CrossrefClient
-    from citation_mcp.databases.openalex import OpenAlexClient
-    from citation_mcp.databases.pubmed import PubMedClient
-    from citation_mcp.databases.semantic_scholar import SemanticScholarClient
+    from citeidentity import server as S
+    from citeidentity.databases.arxiv import ArxivClient
+    from citeidentity.databases.crossref import CrossrefClient
+    from citeidentity.databases.openalex import OpenAlexClient
+    from citeidentity.databases.pubmed import PubMedClient
+    from citeidentity.databases.semantic_scholar import SemanticScholarClient
 
     def s2_handler(request):
         if s2_starts is not None:
@@ -97,9 +97,9 @@ def _env(monkeypatch, tmp_path, **extra):
 
 
 def _app_and_token(pacing=None):
-    from citation_mcp.auth.storage import OAuthStorage
-    from citation_mcp.auth.tokens import issue_access_token
-    from citation_mcp.http_app import build_http_app
+    from citeidentity.auth.storage import OAuthStorage
+    from citeidentity.auth.tokens import issue_access_token
+    from citeidentity.http_app import build_http_app
 
     app = build_http_app(
         signing_key=SIGNING_KEY, issuer=ISSUER, audience=AUDIENCE,
@@ -138,7 +138,7 @@ def _sse_json(resp: httpx.Response) -> dict:
 
 
 async def test_v1_two_mcp_requests_share_one_pacer_per_database(monkeypatch, tmp_path):
-    from citation_mcp.server import build_process_pacing
+    from citeidentity.server import build_process_pacing
 
     _env(monkeypatch, tmp_path)
     made = _install_recording_clients(monkeypatch)
@@ -169,7 +169,7 @@ async def test_v1_two_mcp_requests_share_one_pacer_per_database(monkeypatch, tmp
 
 async def test_v2_concurrent_tool_calls_space_semantic_scholar_starts(monkeypatch, tmp_path):
     rate = 20.0  # 50 ms spacing: proves sharing without a real sleep over 0.1 s
-    _env(monkeypatch, tmp_path, CITATION_MCP_RATE_SEMANTIC_SCHOLAR=str(rate))
+    _env(monkeypatch, tmp_path, CITEIDENTITY_RATE_SEMANTIC_SCHOLAR=str(rate))
     starts: list[float] = []
     _install_recording_clients(monkeypatch, s2_starts=starts)
     app, token = _app_and_token()
@@ -198,12 +198,12 @@ async def test_v2_concurrent_tool_calls_space_semantic_scholar_starts(monkeypatc
 
 
 def test_v3_app_construction_raises_on_invalid_setting(monkeypatch, tmp_path):
-    from citation_mcp.config import ConfigError
+    from citeidentity.config import ConfigError
 
-    _env(monkeypatch, tmp_path, CITATION_MCP_RATE_PUBMED="0")
+    _env(monkeypatch, tmp_path, CITEIDENTITY_RATE_PUBMED="0")
     with pytest.raises(ConfigError) as exc:
         _app_and_token()
-    assert "CITATION_MCP_RATE_PUBMED" in str(exc.value)
+    assert "CITEIDENTITY_RATE_PUBMED" in str(exc.value)
 
 
 def _free_port() -> int:
@@ -215,38 +215,38 @@ def _free_port() -> int:
 @pytest.mark.parametrize("transport", ["http", "stdio"])
 def test_v3_cli_exits_nonzero_naming_the_variable(transport, tmp_path):
     env = {k: v for k, v in os.environ.items()
-           if not k.endswith("_API_KEY") and not k.startswith("CITATION_MCP_RATE")}
+           if not k.endswith("_API_KEY") and not k.startswith("CITEIDENTITY_RATE")}
     env.update({
         "CACHE_DB_PATH": str(tmp_path / "cache.db"), "OAUTH_DB_PATH": str(tmp_path / "oauth.db"),
         "OAUTH_SIGNING_KEY": "ab" * 32, "MCP_HTTP_HOST": "127.0.0.1", "MCP_HTTP_PORT": str(_free_port()),
-        "CITATION_MCP_RATE_SEMANTIC_SCHOLAR": "-1",
+        "CITEIDENTITY_RATE_SEMANTIC_SCHOLAR": "-1",
     })
     try:
-        p = subprocess.run([sys.executable, "-m", "citation_mcp.cli", "--transport", transport],
+        p = subprocess.run([sys.executable, "-m", "citeidentity.cli", "--transport", transport],
                            env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=8)
     except subprocess.TimeoutExpired as e:
         pytest.fail(f"process kept running (served) instead of exiting: {(e.stderr or b'')[-300:]!r}")
     assert p.returncode != 0
-    assert "CITATION_MCP_RATE_SEMANTIC_SCHOLAR" in p.stderr
+    assert "CITEIDENTITY_RATE_SEMANTIC_SCHOLAR" in p.stderr
     assert "Uvicorn running" not in p.stderr
     assert not (tmp_path / "cache.db").exists()
 
 
 @pytest.mark.parametrize("var,value,ok", [
-    ("CITATION_MCP_RATE_SEMANTIC_SCHOLAR", "0.01", True),
-    ("CITATION_MCP_RATE_SEMANTIC_SCHOLAR", "0.0099", False),
-    ("CITATION_MCP_RATE_SEMANTIC_SCHOLAR", "1e-320", False),
-    ("CITATION_MCP_RATE_CROSSREF_QUERY", "1000", True),
-    ("CITATION_MCP_RATE_CROSSREF_QUERY", "1000.5", False),
-    ("CITATION_MCP_RATE_CROSSREF_SINGLE", "1e9", False),
-    ("CITATION_MCP_RATE_PUBMED", "0.001", False),
-    ("CITATION_MCP_BULK_BUDGET_SECONDS", "1", True),
-    ("CITATION_MCP_BULK_BUDGET_SECONDS", "0.5", False),
-    ("CITATION_MCP_BULK_BUDGET_SECONDS", "3600", True),
-    ("CITATION_MCP_BULK_BUDGET_SECONDS", "3601", False),
+    ("CITEIDENTITY_RATE_SEMANTIC_SCHOLAR", "0.01", True),
+    ("CITEIDENTITY_RATE_SEMANTIC_SCHOLAR", "0.0099", False),
+    ("CITEIDENTITY_RATE_SEMANTIC_SCHOLAR", "1e-320", False),
+    ("CITEIDENTITY_RATE_CROSSREF_QUERY", "1000", True),
+    ("CITEIDENTITY_RATE_CROSSREF_QUERY", "1000.5", False),
+    ("CITEIDENTITY_RATE_CROSSREF_SINGLE", "1e9", False),
+    ("CITEIDENTITY_RATE_PUBMED", "0.001", False),
+    ("CITEIDENTITY_BULK_BUDGET_SECONDS", "1", True),
+    ("CITEIDENTITY_BULK_BUDGET_SECONDS", "0.5", False),
+    ("CITEIDENTITY_BULK_BUDGET_SECONDS", "3600", True),
+    ("CITEIDENTITY_BULK_BUDGET_SECONDS", "3601", False),
 ])
 def test_v4_bounds(var, value, ok):
-    from citation_mcp.config import ConfigError, load_rate_config
+    from citeidentity.config import ConfigError, load_rate_config
 
     if ok:
         load_rate_config({var: value})
@@ -258,7 +258,7 @@ def test_v4_bounds(var, value, ok):
 
 def test_v4_empty_value_is_unset():
     """CM-108H: an empty value (systemd `Environment=NAME=`) takes the default."""
-    from citation_mcp.config import RateConfig, _SETTINGS, load_rate_config
+    from citeidentity.config import RateConfig, _SETTINGS, load_rate_config
 
     assert load_rate_config({name: "" for name in _SETTINGS}) == RateConfig()
     for name in _SETTINGS:
@@ -284,8 +284,8 @@ def _spy_ttl(cache):
 
 async def _spent_s2(monkeypatch):
     """A Semantic Scholar client whose pacer's immediate slot is already used."""
-    from citation_mcp.databases.semantic_scholar import SemanticScholarClient
-    from citation_mcp.pacing import RatePacer
+    from citeidentity.databases.semantic_scholar import SemanticScholarClient
+    from citeidentity.pacing import RatePacer
 
     monkeypatch.setenv("SEMANTIC_SCHOLAR_API_KEY", "test-s2-key")
     pacer = RatePacer(0.7)
@@ -294,7 +294,7 @@ async def _spent_s2(monkeypatch):
 
 
 async def test_v5_skipped_match_is_not_cached(cache, monkeypatch):
-    from citation_mcp.server import verify_citation
+    from citeidentity.server import verify_citation
 
     s2 = await _spent_s2(monkeypatch)
     crossref = make_mock_crossref_client(polack_crossref_handler)
@@ -310,7 +310,7 @@ async def test_v5_skipped_match_is_not_cached(cache, monkeypatch):
 
 
 async def test_v5_skipped_no_match_is_not_cached(cache, monkeypatch):
-    from citation_mcp.server import verify_citation
+    from citeidentity.server import verify_citation
 
     s2 = await _spent_s2(monkeypatch)
     crossref = make_mock_crossref_client(
@@ -327,7 +327,7 @@ async def test_v5_skipped_no_match_is_not_cached(cache, monkeypatch):
 
 
 async def test_v5_skipped_resolve_is_not_cached(cache, monkeypatch):
-    from citation_mcp.server import resolve_identifier
+    from citeidentity.server import resolve_identifier
 
     s2 = await _spent_s2(monkeypatch)
     crossref = make_mock_crossref_client(polack_crossref_handler)
@@ -348,8 +348,8 @@ async def test_v5_skipped_resolve_is_not_cached(cache, monkeypatch):
 
 
 async def test_v6_crossref_returns_response_when_header_wait_would_cross_deadline():
-    from citation_mcp import pacing
-    from citation_mcp.databases.crossref import CrossrefClient
+    from citeidentity import pacing
+    from citeidentity.databases.crossref import CrossrefClient
 
     def h(request):
         r = polack_crossref_handler(request)
@@ -374,8 +374,8 @@ async def test_v6_crossref_returns_response_when_header_wait_would_cross_deadlin
 
 
 async def test_v7_arxiv_rate_limited_match_gets_24_hours(cache, monkeypatch):
-    from citation_mcp.databases import arxiv as axmod
-    from citation_mcp.server import verify_citation
+    from citeidentity.databases import arxiv as axmod
+    from citeidentity.server import verify_citation
 
     monkeypatch.setattr(axmod, "_BASE_BACKOFF", 0.0)
     monkeypatch.setattr(axmod, "random", types.SimpleNamespace(uniform=lambda a, b: 0.0))
@@ -397,8 +397,8 @@ async def test_v7_arxiv_rate_limited_match_gets_24_hours(cache, monkeypatch):
 
 async def test_v7_arxiv_rate_limited_resolve_without_a_record_is_not_cached(cache, monkeypatch):
     """CM-108H: the resolve twin of V7 (CM-108G F1). Kept 24 h until v1.1.0 (CM-112B b)."""
-    from citation_mcp.databases import arxiv as axmod
-    from citation_mcp.server import resolve_identifier
+    from citeidentity.databases import arxiv as axmod
+    from citeidentity.server import resolve_identifier
 
     monkeypatch.setattr(axmod, "_BASE_BACKOFF", 0.0)
     monkeypatch.setattr(axmod, "random", types.SimpleNamespace(uniform=lambda a, b: 0.0))
@@ -421,7 +421,7 @@ async def test_v7_arxiv_rate_limited_resolve_without_a_record_is_not_cached(cach
 
 
 def test_v8_redaction_stops_at_quotes_and_commas():
-    from citation_mcp.log_redaction import redact_query_string_in_text
+    from citeidentity.log_redaction import redact_query_string_in_text
 
     text = ("for url 'https://x.example/y?db=pubmed&email=someone%40example.org', "
             "then \"https://z.example/w?api_key=SECRET\", and https://v.example/?mailto=a@b.org,x")
@@ -440,7 +440,7 @@ def _leaky(request):
 
 async def test_v9_non_http_error_text_is_redacted_by_the_verify_path(cache):
     """httpx never touched this message, so only server.py's own redaction call can blank it."""
-    from citation_mcp.server import verify_citation
+    from citeidentity.server import verify_citation
 
     crossref = make_mock_crossref_client(_leaky)
     try:
@@ -453,15 +453,15 @@ async def test_v9_non_http_error_text_is_redacted_by_the_verify_path(cache):
 
 
 async def test_v10_verify_logs_a_contained_error_once_redacted(cache, caplog):
-    from citation_mcp.server import verify_citation
+    from citeidentity.server import verify_citation
 
     crossref = make_mock_crossref_client(_leaky)
-    caplog.set_level(logging.WARNING, logger="citation_mcp")
+    caplog.set_level(logging.WARNING, logger="citeidentity")
     try:
         await verify_citation({"doi": POLACK_DOI}, crossref, cache)
     finally:
         await crossref.aclose()
-    recs = [r for r in caplog.records if r.name == "citation_mcp" and "crossref" in r.getMessage()]
+    recs = [r for r in caplog.records if r.name == "citeidentity" and "crossref" in r.getMessage()]
     assert len(recs) == 1, [r.getMessage() for r in recs]
     assert recs[0].levelno == logging.WARNING
     msg = recs[0].getMessage()

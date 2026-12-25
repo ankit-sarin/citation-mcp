@@ -152,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("token", help="Print a currently valid access token")
 
     validate_parser = sub.add_parser(
-        "validate", help="Run citation-mcp validation harness"
+        "validate", help="Run citeidentity validation harness"
     )
     validate_parser.add_argument(
         "--cold-only",

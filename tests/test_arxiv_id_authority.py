@@ -21,8 +21,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from citation_mcp.scoring import merge_canonical_records
-from citation_mcp.server import verify_citation
+from citeidentity.scoring import merge_canonical_records
+from citeidentity.server import verify_citation
 
 # The `cache` fixture (in-process Cache with init/close teardown) is the shared
 # one from tests/conftest.py — reused here, not redefined, so teardown behavior

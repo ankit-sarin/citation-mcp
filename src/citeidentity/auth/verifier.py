@@ -16,10 +16,10 @@ from mcp.server.auth.provider import AccessToken, TokenVerifier
 
 from .tokens import canonical_resource, verify_access_token
 
-logger = logging.getLogger("citation_mcp.auth.verifier")
+logger = logging.getLogger("citeidentity.auth.verifier")
 
 
-class CitationMcpTokenVerifier(TokenVerifier):
+class CiteIdentityTokenVerifier(TokenVerifier):
     def __init__(self, *, signing_key: str, issuer: str, audience: str):
         self._signing_key = signing_key
         self._issuer = issuer

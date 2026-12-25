@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import pytest
 
-from citation_mcp import input_check, scoring
-from citation_mcp.cache import make_cache_key
-from citation_mcp.title_rule import title_verdict
-from citation_mcp.title_text import notice_beside
+from citeidentity import input_check, scoring
+from citeidentity.cache import make_cache_key
+from citeidentity.title_rule import title_verdict
+from citeidentity.title_text import notice_beside
 from tests import _world
 from tests._world import A, B, World, cache, cite, messages, offline  # noqa: F401
 from tests.test_v110_o_uncaught import PerDatabase

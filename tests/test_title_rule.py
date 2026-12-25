@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from citation_mcp import title_rule as t
-from citation_mcp.title_rule import best_title, title_differences, title_verdict
+from citeidentity import title_rule as t
+from citeidentity.title_rule import best_title, title_differences, title_verdict
 
 LONG = "Laparoscopic versus open resection for rectal cancer: a randomised trial"
 

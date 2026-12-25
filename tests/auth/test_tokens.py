@@ -1,4 +1,4 @@
-"""Tests for citation_mcp.auth.tokens."""
+"""Tests for citeidentity.auth.tokens."""
 
 from __future__ import annotations
 
@@ -9,11 +9,11 @@ import time
 import jwt
 import pytest
 
-from citation_mcp.auth import tokens
+from citeidentity.auth import tokens
 
 KEY = "x" * 64
-ISSUER = "https://citation-mcp.example.com"
-AUDIENCE = "https://citation-mcp.example.com"
+ISSUER = "https://citeidentity.example.com"
+AUDIENCE = "https://citeidentity.example.com"
 
 
 def test_jwt_sign_verify_roundtrip() -> None:

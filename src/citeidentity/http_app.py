@@ -1,4 +1,4 @@
-"""Streamable HTTP transport for citation-mcp with CVE-driven middleware.
+"""Streamable HTTP transport for citeidentity with CVE-driven middleware.
 
 Composition:
   outer Starlette app
@@ -42,14 +42,14 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from .auth.discovery import build_discovery_routes
 from .auth.routes import OAuthConfig, build_oauth_routes, load_config_from_env
 from .auth.storage import OAuthStorage
-from .auth.verifier import CitationMcpTokenVerifier
+from .auth.verifier import CiteIdentityTokenVerifier
 from .server import ProcessPacing, build_lifespan, build_process_pacing, register_tools
 
-logger = logging.getLogger("citation_mcp.http")
+logger = logging.getLogger("citeidentity.http")
 
 DEFAULT_ORIGIN_ALLOWLIST = ("https://claude.ai",)
 DEFAULT_HOST_ALLOWLIST = (
-    "citation-mcp.digitalsurgeon.dev",
+    "citeidentity.digitalsurgeon.dev",
     "localhost",
     "127.0.0.1",
 )
@@ -192,7 +192,7 @@ def build_http_app(
         pacing = build_process_pacing()
 
     # 1. FastMCP with our verifier and AuthSettings (resource-server mode).
-    verifier = CitationMcpTokenVerifier(
+    verifier = CiteIdentityTokenVerifier(
         signing_key=signing_key, issuer=issuer, audience=audience
     )
     auth_settings = AuthSettings(
@@ -201,7 +201,7 @@ def build_http_app(
         required_scopes=[],
     )
     mcp = FastMCP(
-        name="citation-mcp",
+        name="citeidentity",
         stateless_http=True,
         token_verifier=verifier,
         auth=auth_settings,
@@ -287,7 +287,7 @@ def build_http_app_from_env() -> Starlette:
             "Generate one with: openssl rand -hex 32"
         )
 
-    issuer = os.environ.get("OAUTH_ISSUER", "https://citation-mcp.digitalsurgeon.dev")
+    issuer = os.environ.get("OAUTH_ISSUER", "https://citeidentity.digitalsurgeon.dev")
     audience = os.environ.get("OAUTH_AUDIENCE", issuer)
     origin_allowlist = _parse_csv(
         os.environ.get("MCP_ORIGIN_ALLOWLIST"), DEFAULT_ORIGIN_ALLOWLIST

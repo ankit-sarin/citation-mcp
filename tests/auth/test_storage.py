@@ -1,16 +1,16 @@
-"""Tests for citation_mcp.auth.storage."""
+"""Tests for citeidentity.auth.storage."""
 
 from __future__ import annotations
 
 import pytest
 
-from citation_mcp.auth.models import (
+from citeidentity.auth.models import (
     REFRESH_REUSE_DETECTED,
     AuthCodeRecord,
     RefreshReuseDetected,
     RefreshTokenRecord,
 )
-from citation_mcp.auth.storage import OAuthStorage, new_chain_id
+from citeidentity.auth.storage import OAuthStorage, new_chain_id
 
 
 @pytest.fixture
@@ -63,7 +63,7 @@ async def test_store_then_consume_authorization_code(storage: OAuthStorage) -> N
         redirect_uri="https://claude.ai/cb",
         code_challenge="abc",
         scope="read",
-        resource="https://citation-mcp.example.com",
+        resource="https://citeidentity.example.com",
         ttl_seconds=600,
     )
     rec = await storage.consume_authorization_code("the-code")
@@ -73,7 +73,7 @@ async def test_store_then_consume_authorization_code(storage: OAuthStorage) -> N
     assert rec.redirect_uri == "https://claude.ai/cb"
     assert rec.code_challenge == "abc"
     assert rec.scope == "read"
-    assert rec.resource == "https://citation-mcp.example.com"
+    assert rec.resource == "https://citeidentity.example.com"
     assert rec.consumed_at is not None
 
 
@@ -102,7 +102,7 @@ async def test_expired_code_returns_none(
     storage: OAuthStorage, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Store with very short TTL, then jump time forward.
-    import citation_mcp.auth.storage as st
+    import citeidentity.auth.storage as st
 
     base = 1_000_000
     monkeypatch.setattr(st, "_now", lambda: base)

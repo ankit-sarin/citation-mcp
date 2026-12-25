@@ -5,8 +5,8 @@ from __future__ import annotations
 import base64
 import hashlib
 
-from citation_mcp.auth import tokens as tk
-from citation_mcp.auth.storage import new_chain_id
+from citeidentity.auth import tokens as tk
+from citeidentity.auth.storage import new_chain_id
 
 
 def _pkce_challenge(verifier: str) -> str:

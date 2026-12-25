@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from citation_mcp.cache import Cache, make_cache_key
+from citeidentity.cache import Cache, make_cache_key
 
 
 async def test_set_then_get(cache: Cache):

@@ -8,12 +8,12 @@ from typing import Any, Callable
 import httpx
 import pytest_asyncio
 
-from citation_mcp.cache import Cache
-from citation_mcp.databases.arxiv import ArxivClient
-from citation_mcp.databases.crossref import CrossrefClient
-from citation_mcp.databases.openalex import OpenAlexClient
-from citation_mcp.databases.pubmed import PubMedClient
-from citation_mcp.databases.semantic_scholar import SemanticScholarClient
+from citeidentity.cache import Cache
+from citeidentity.databases.arxiv import ArxivClient
+from citeidentity.databases.crossref import CrossrefClient
+from citeidentity.databases.openalex import OpenAlexClient
+from citeidentity.databases.pubmed import PubMedClient
+from citeidentity.databases.semantic_scholar import SemanticScholarClient
 
 # ---------------------------------------------------------------------------
 # Canonical Polack et al. 2020 NEJM record, per-DB raw shape

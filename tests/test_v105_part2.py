@@ -55,8 +55,8 @@ def _counting(handler, first_status=None, headers=None):
 
 
 async def test_u1_arxiv_spacing_past_deadline_is_skipped_without_a_request():
-    from citation_mcp import pacing
-    from citation_mcp.databases.arxiv import ArxivClient
+    from citeidentity import pacing
+    from citeidentity.databases.arxiv import ArxivClient
 
     h, state = _counting(sample_arxiv_handler)
     client = ArxivClient(transport=httpx.MockTransport(h), min_interval=0.08)
@@ -73,9 +73,9 @@ async def test_u1_arxiv_spacing_past_deadline_is_skipped_without_a_request():
 
 
 async def test_u1_arxiv_skip_is_reported_like_c4(cache, monkeypatch):
-    from citation_mcp import pacing
-    from citation_mcp.databases.arxiv import ArxivClient
-    from citation_mcp.server import verify_citation
+    from citeidentity import pacing
+    from citeidentity.databases.arxiv import ArxivClient
+    from citeidentity.server import verify_citation
 
     monkeypatch.setenv("OPENALEX_API_KEY", "test-openalex-key")
     h, state = _counting(sample_arxiv_handler)
@@ -105,31 +105,31 @@ async def test_u1_arxiv_skip_is_reported_like_c4(cache, monkeypatch):
 
 
 def _crossref():
-    from citation_mcp.databases import crossref as mod
+    from citeidentity.databases import crossref as mod
     return mod, lambda t: mod.CrossrefClient(transport=t, query_pacer=None, single_pacer=None), \
         polack_crossref_handler, lambda c: c.search_by_doi(POLACK_DOI)
 
 
 def _pubmed():
-    from citation_mcp.databases import pubmed as mod
+    from citeidentity.databases import pubmed as mod
     return mod, lambda t: mod.PubMedClient(transport=t, pacer=None), \
         polack_pubmed_handler, lambda c: c.search_by_pmid(POLACK_PMID)
 
 
 def _s2():
-    from citation_mcp.databases import semantic_scholar as mod
+    from citeidentity.databases import semantic_scholar as mod
     return mod, lambda t: mod.SemanticScholarClient(transport=t, pacer=None), \
         polack_s2_handler, lambda c: c.search_by_doi(POLACK_DOI)
 
 
 def _openalex():
-    from citation_mcp.databases import openalex as mod
+    from citeidentity.databases import openalex as mod
     return mod, lambda t: mod.OpenAlexClient(transport=t), \
         polack_openalex_handler, lambda c: c.search_by_doi(POLACK_DOI)
 
 
 def _arxiv():
-    from citation_mcp.databases import arxiv as mod
+    from citeidentity.databases import arxiv as mod
     return mod, lambda t: mod.ArxivClient(transport=t, min_interval=0.0), \
         sample_arxiv_handler, lambda c: c.search_by_arxiv_id("2103.04567")
 
@@ -138,7 +138,7 @@ def _arxiv():
                          ids=["crossref", "pubmed", "semantic_scholar", "openalex", "arxiv"])
 @pytest.mark.parametrize("status", [429, 503])
 async def test_u2_backoff_crossing_deadline_is_skipped(make, status, monkeypatch):
-    from citation_mcp import pacing
+    from citeidentity import pacing
 
     monkeypatch.setenv("OPENALEX_API_KEY", "test-openalex-key")
     monkeypatch.setenv("NCBI_API_KEY", "test-ncbi-key")
@@ -159,8 +159,8 @@ async def test_u2_backoff_crossing_deadline_is_skipped(make, status, monkeypatch
 
 async def test_u2_retry_after_crossing_deadline_is_skipped(monkeypatch):
     """Retry-After is honoured as before, but not waited on past the deadline."""
-    from citation_mcp import pacing
-    from citation_mcp.databases import semantic_scholar as mod
+    from citeidentity import pacing
+    from citeidentity.databases import semantic_scholar as mod
 
     monkeypatch.setenv("SEMANTIC_SCHOLAR_API_KEY", "test-s2-key")
     monkeypatch.setattr(mod, "_BASE_BACKOFF", 0.0)
@@ -178,8 +178,8 @@ async def test_u2_retry_after_crossing_deadline_is_skipped(monkeypatch):
 
 async def test_u2_backoff_within_deadline_still_retries(monkeypatch):
     """Preservation: a backoff that fits the deadline is taken and the retry succeeds."""
-    from citation_mcp import pacing
-    from citation_mcp.databases import crossref as mod
+    from citeidentity import pacing
+    from citeidentity.databases import crossref as mod
 
     monkeypatch.setattr(mod, "_BASE_BACKOFF", 0.0)
     h, state = _counting(polack_crossref_handler, first_status=429)
@@ -193,9 +193,9 @@ async def test_u2_backoff_within_deadline_still_retries(monkeypatch):
 
 
 async def test_u2_verify_reports_backoff_skip_and_returns(cache, polack_multi_db, monkeypatch):
-    from citation_mcp import pacing
-    from citation_mcp.databases import crossref as mod
-    from citation_mcp.server import verify_citation
+    from citeidentity import pacing
+    from citeidentity.databases import crossref as mod
+    from citeidentity.server import verify_citation
 
     monkeypatch.setattr(mod, "_BASE_BACKOFF", 0.05)
     monkeypatch.setattr(mod, "random", types.SimpleNamespace(uniform=lambda a, b: 0.0))
@@ -222,7 +222,7 @@ async def test_u2_verify_reports_backoff_skip_and_returns(cache, polack_multi_db
 
 
 def test_u3_default_bulk_budget_is_210():
-    from citation_mcp.config import RateConfig, load_rate_config
+    from citeidentity.config import RateConfig, load_rate_config
 
     assert load_rate_config({}).bulk_budget_seconds == 210.0
     assert RateConfig().bulk_budget_seconds == 210.0
@@ -246,7 +246,7 @@ def _spy_ttl(cache):
 
 
 async def _resolve(cache, polack_multi_db, **override):
-    from citation_mcp.server import resolve_identifier
+    from citeidentity.server import resolve_identifier
 
     c = {**polack_multi_db, **override}
     return await resolve_identifier(POLACK_DOI, "doi", None, cache, c["crossref"],
@@ -262,7 +262,7 @@ async def test_u4_resolve_clean_result_is_cached_14_days(cache, polack_multi_db)
 
 
 async def test_u4_resolve_degraded_result_is_cached_24_hours(cache, polack_multi_db, monkeypatch):
-    from citation_mcp.databases import semantic_scholar as s2mod
+    from citeidentity.databases import semantic_scholar as s2mod
 
     monkeypatch.setattr(s2mod, "_BASE_BACKOFF", 0.0)
     s2_down = make_mock_s2_client(lambda r: httpx.Response(500, text="down"))
@@ -308,7 +308,7 @@ TEST_EMAIL = "redaction.test@example.org"
 
 
 def test_u5_redaction_blanks_email_and_mailto_like_api_key():
-    from citation_mcp.log_redaction import redact_query_string_in_text
+    from citeidentity.log_redaction import redact_query_string_in_text
 
     text = ("Client error '429 ' for url 'https://eutils.example/esearch.fcgi?tool=t"
             "&email=redaction.test%40example.org&api_key=SECRET123&db=pubmed'"
@@ -321,8 +321,8 @@ def test_u5_redaction_blanks_email_and_mailto_like_api_key():
 
 
 async def test_u5_pubmed_error_warning_shows_neither_key_nor_email(cache, monkeypatch):
-    from citation_mcp.databases import pubmed as pmmod
-    from citation_mcp.server import verify_citation
+    from citeidentity.databases import pubmed as pmmod
+    from citeidentity.server import verify_citation
 
     monkeypatch.setenv("NCBI_API_KEY", "SECRET-NCBI-KEY")
     monkeypatch.setenv("CROSSREF_POLITE_EMAIL", TEST_EMAIL)

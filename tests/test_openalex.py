@@ -6,7 +6,7 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from citation_mcp.databases.openalex import (
+from citeidentity.databases.openalex import (
     OpenAlexClient,
     reconstruct_abstract_from_inverted_index,
 )

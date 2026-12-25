@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from citation_mcp import cache as cache_module
-from citation_mcp import server
-from citation_mcp.cache import make_cache_key
-from citation_mcp.pacing import RateBudgetExhausted
+from citeidentity import cache as cache_module
+from citeidentity import server
+from citeidentity.cache import make_cache_key
+from citeidentity.pacing import RateBudgetExhausted
 from tests._world import A, ALL_DBS, B, World, cache, cite, lifetimes, offline  # noqa: F401
 
 ALL_DOWN = {db: "500" for db in ALL_DBS}

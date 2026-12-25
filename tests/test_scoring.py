@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from citation_mcp.scoring import (
+from citeidentity.scoring import (
     check_identifier_match,
     journals_match,
     normalize_author_surname,

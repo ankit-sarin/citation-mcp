@@ -1,4 +1,4 @@
-"""Tests for citation_mcp.auth.verifier.CitationMcpTokenVerifier."""
+"""Tests for citeidentity.auth.verifier.CiteIdentityTokenVerifier."""
 
 from __future__ import annotations
 
@@ -6,16 +6,16 @@ import logging
 
 import jwt
 
-from citation_mcp.auth import tokens as tk
-from citation_mcp.auth.verifier import CitationMcpTokenVerifier
+from citeidentity.auth import tokens as tk
+from citeidentity.auth.verifier import CiteIdentityTokenVerifier
 
 KEY = "x" * 64
-ISSUER = "https://citation-mcp.example.com"
-AUDIENCE = "https://citation-mcp.example.com"
+ISSUER = "https://citeidentity.example.com"
+AUDIENCE = "https://citeidentity.example.com"
 
 
-def _verifier() -> CitationMcpTokenVerifier:
-    return CitationMcpTokenVerifier(
+def _verifier() -> CiteIdentityTokenVerifier:
+    return CiteIdentityTokenVerifier(
         signing_key=KEY, issuer=ISSUER, audience=AUDIENCE
     )
 
@@ -92,7 +92,7 @@ async def test_warning_log_on_bad_audience_does_not_leak_token(caplog) -> None:
         KEY,
         algorithm="HS256",
     )
-    caplog.set_level(logging.WARNING, logger="citation_mcp.auth.verifier")
+    caplog.set_level(logging.WARNING, logger="citeidentity.auth.verifier")
     result = await _verifier().verify_token(bad_token)
     assert result is None
     assert "InvalidAudienceError" in caplog.text

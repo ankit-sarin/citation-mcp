@@ -30,8 +30,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from citation_mcp.scoring import merge_canonical_records
-from citation_mcp.server import verify_citation
+from citeidentity.scoring import merge_canonical_records
+from citeidentity.server import verify_citation
 
 
 # ---------------------------------------------------------------------------

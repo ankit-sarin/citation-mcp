@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from citation_mcp.log_redaction import (
+from citeidentity.log_redaction import (
     redact_query_string_in_text,
     reraise_redacted,
 )

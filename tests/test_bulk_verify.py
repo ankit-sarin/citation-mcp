@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest_asyncio
 
-from citation_mcp.server import bulk_verify_citations
+from citeidentity.server import bulk_verify_citations
 
 from .conftest import (
     POLACK_DOI,

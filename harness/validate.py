@@ -1,4 +1,4 @@
-"""End-to-end orchestration for the citation-mcp validation harness.
+"""End-to-end orchestration for the citeidentity validation harness.
 
 run_validation() composes:
   * OAuth client (harness/oauth_client.py)
@@ -29,7 +29,7 @@ from .oauth_client import (
 from .report import ValidationRunInputs, write_report
 
 
-DEFAULT_SERVER_URL = "https://citation-mcp.digitalsurgeon.dev/mcp"
+DEFAULT_SERVER_URL = "https://citeidentity.digitalsurgeon.dev/mcp"
 DEFAULT_REPORTS_DIR = Path(__file__).resolve().parent / "reports"
 
 

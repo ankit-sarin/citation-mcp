@@ -1,4 +1,4 @@
-"""Markdown report builder for the citation-mcp validation harness."""
+"""Markdown report builder for the citeidentity validation harness."""
 
 from __future__ import annotations
 
@@ -181,7 +181,7 @@ def build_report(inputs: ValidationRunInputs) -> str:
     out: list[str] = []
     a = out.append
 
-    a("# citation-mcp validation report")
+    a("# citeidentity validation report")
     a("")
     a(f"**Timestamp:** {inputs.timestamp_utc_iso}")
     a(f"**Connector:** {inputs.server_url}")

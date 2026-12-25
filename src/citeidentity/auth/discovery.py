@@ -16,7 +16,7 @@ from starlette.routing import Route
 
 from .tokens import canonical_resource
 
-logger = logging.getLogger("citation_mcp.auth.discovery")
+logger = logging.getLogger("citeidentity.auth.discovery")
 
 
 def _as_metadata(issuer: str) -> dict:
@@ -31,7 +31,7 @@ def _as_metadata(issuer: str) -> dict:
         "token_endpoint_auth_methods_supported": ["none"],
         "code_challenge_methods_supported": ["S256"],
         "scopes_supported": [],
-        "service_documentation": "https://github.com/ankit-sarin/citation-mcp",
+        "service_documentation": "https://github.com/ankit-sarin/citeidentity",
     }
 
 
@@ -40,7 +40,7 @@ def _prm_metadata(issuer: str, audience: str) -> dict:
         "resource": canonical_resource(audience),
         "authorization_servers": [issuer.rstrip("/")],
         "bearer_methods_supported": ["header"],
-        "resource_documentation": "https://github.com/ankit-sarin/citation-mcp",
+        "resource_documentation": "https://github.com/ankit-sarin/citeidentity",
         "scopes_supported": [],
     }
 

@@ -16,13 +16,13 @@ from __future__ import annotations
 import httpx
 import pytest
 
-import citation_mcp
-from citation_mcp.cache import make_cache_key
-from citation_mcp.databases.arxiv import ArxivClient
-from citation_mcp.databases.crossref import CrossrefClient
-from citation_mcp.databases.pubmed import PubMedClient
-from citation_mcp.scoring import score_bibliographic_match
-from citation_mcp.server import verify_citation
+import citeidentity
+from citeidentity.cache import make_cache_key
+from citeidentity.databases.arxiv import ArxivClient
+from citeidentity.databases.crossref import CrossrefClient
+from citeidentity.databases.pubmed import PubMedClient
+from citeidentity.scoring import score_bibliographic_match
+from citeidentity.server import verify_citation
 
 
 def rec(source: str, **fields) -> dict:
@@ -341,7 +341,7 @@ def _recording_transport(seen: list, body: bytes = b"{}", ctype="application/jso
 
 
 async def test_r6_user_agents_carry_package_version():
-    want = f"citation-mcp/{citation_mcp.__version__}"
+    want = f"citeidentity/{citeidentity.__version__}"
     seen: list = []
     cr = CrossrefClient(transport=_recording_transport(seen, b'{"message": {"items": []}}'))
     pm = PubMedClient(transport=_recording_transport(seen, b'{"esearchresult": {"idlist": []}}'))

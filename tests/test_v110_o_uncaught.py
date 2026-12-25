@@ -9,7 +9,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from citation_mcp.scoring import _title_similarity
+from citeidentity.scoring import _title_similarity
 from tests._world import A, World, cache, cite, messages, offline  # noqa: F401
 
 NOT_THERE = "10.1000/none"

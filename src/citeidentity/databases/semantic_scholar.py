@@ -3,7 +3,7 @@
 Auth: `x-api-key: <key>` header from SEMANTIC_SCHOLAR_API_KEY. With a key,
 a concurrency cap of 20; without, 1 and a logged warning. Since v1.0.5 every
 attempt (retries included) also passes a RatePacer at the configured
-CITATION_MCP_RATE_SEMANTIC_SCHOLAR (default 0.7 req/sec): the key's limit is
+CITEIDENTITY_RATE_SEMANTIC_SCHOLAR (default 0.7 req/sec): the key's limit is
 1 request per second cumulative across all endpoints.
 """
 
@@ -61,7 +61,7 @@ def _split_name(display_name: str) -> dict:
 
 
 def _normalize_record(item: dict) -> dict:
-    """Convert a raw Semantic Scholar paper into the citation-mcp normalized shape."""
+    """Convert a raw Semantic Scholar paper into the citeidentity normalized shape."""
     ext = item.get("externalIds") or {}
     raw_doi = ext.get("DOI") or ""
     doi = normalize_doi(raw_doi) if raw_doi else None

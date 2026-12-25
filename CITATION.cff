@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata from this file."
 type: software
-title: "citation-mcp: self-hosted MCP server for citation verification"
+title: "citeidentity: self-hosted MCP server for citation verification"
 abstract: "Self-hosted Model Context Protocol server for citation verification, integrity, and discovery."
 authors:
   - family-names: Sarin
@@ -31,7 +31,7 @@ identifiers:
     value: 10.5281/zenodo.25540665
     description: "Version 1.1.0"
 license: MIT
-repository-code: "https://github.com/ankit-sarin/citation-mcp"
+repository-code: "https://github.com/ankit-sarin/citeidentity"
 keywords:
   - citation verification
   - Model Context Protocol

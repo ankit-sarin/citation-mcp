@@ -132,7 +132,7 @@ def test_register_persists_client_json(tmp_path):
             201,
             json={
                 "client_id": "abcd1234EFGH5678",
-                "client_name": "citation-mcp-harness",
+                "client_name": "citeidentity-harness",
                 "redirect_uris": ["http://127.0.0.1:8765/callback"],
                 "token_endpoint_auth_method": "none",
             },
@@ -163,7 +163,7 @@ def test_register_idempotent_when_client_json_exists(tmp_path):
     config_dir.mkdir(mode=0o700, parents=True)
     existing = {
         "client_id": "preexisting_cid_12345",
-        "client_name": "citation-mcp-harness",
+        "client_name": "citeidentity-harness",
         "redirect_uris": ["http://127.0.0.1:8765/callback"],
         "token_endpoint_auth_method": "none",
         "registered_at": "2026-01-01T00:00:00+00:00",

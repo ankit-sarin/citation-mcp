@@ -16,8 +16,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from citation_mcp import __version__ as CITATION_MCP_VERSION
-from citation_mcp.scoring import (
+from citeidentity import __version__ as CITEIDENTITY_VERSION
+from citeidentity.scoring import (
     normalize_doi,
     _normalize_arxiv,
     _normalize_pmid,
@@ -343,7 +343,7 @@ def build_fixture() -> tuple[dict, list[dict], str]:
     fixture = {
         "fixture_version": "1.0",
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
-        "citation_mcp_version_at_baseline": CITATION_MCP_VERSION,
+        "citeidentity_version_at_baseline": CITEIDENTITY_VERSION,
         "tolerance_defaults": {
             "citation_count_pct": 20,
             "confidence_abs": 0.05,
@@ -564,6 +564,6 @@ if __name__ == "__main__":
         "row_030_path": row_030_path,
         "anomalies": anomalies,
         "validation": val,
-        "citation_mcp_version": CITATION_MCP_VERSION,
+        "citeidentity_version": CITEIDENTITY_VERSION,
         "generated_at": fixture["generated_at"],
     }, indent=2))

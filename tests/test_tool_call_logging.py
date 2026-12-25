@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from types import SimpleNamespace
 
-from citation_mcp.server import (
+from citeidentity.server import (
     AppContext,
     bulk_verify_citations_tool,
     resolve_identifier_tool,
@@ -33,7 +33,7 @@ def _make_ctx(clients: dict, cache_obj) -> SimpleNamespace:
 
 async def test_tool_call_entry_logs_name_only(polack_multi_db, cache, caplog) -> None:
     ctx = _make_ctx(polack_multi_db, cache)
-    caplog.set_level(logging.INFO, logger="citation_mcp")
+    caplog.set_level(logging.INFO, logger="citeidentity")
 
     await verify_citation_tool(ctx, doi=SENTINEL_DOI)
     await bulk_verify_citations_tool(ctx, citations=[{"doi": POLACK_DOI}])
@@ -45,7 +45,7 @@ async def test_tool_call_entry_logs_name_only(polack_multi_db, cache, caplog) ->
 
     verify_records = [
         r for r in caplog.records
-        if r.name == "citation_mcp"
+        if r.name == "citeidentity"
         and r.getMessage().startswith("tool_call name=verifyCitation")
     ]
     assert len(verify_records) == 1

@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest_asyncio
 
-from citation_mcp.databases.semantic_scholar import SemanticScholarClient
+from citeidentity.databases.semantic_scholar import SemanticScholarClient
 
 from .conftest import (
     POLACK_PMID,

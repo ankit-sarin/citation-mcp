@@ -1,7 +1,7 @@
 {
   "fixture_version": "1.0",
   "generated_at": "2026-12-16T09:30:01+00:00",
-  "citation_mcp_version_at_baseline": "1.0.5",
+  "citeidentity_version_at_baseline": "1.0.5",
   "tolerance_defaults": {
     "citation_count_pct": 20,
     "confidence_abs": 0.05

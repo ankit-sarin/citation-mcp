@@ -35,7 +35,7 @@ def _default_db_path() -> Path:
     env = os.environ.get("OAUTH_DB_PATH")
     if env:
         return Path(env).expanduser()
-    return Path.home() / "projects" / "citation-mcp" / "data" / "oauth.db"
+    return Path.home() / "projects" / "citeidentity" / "data" / "oauth.db"
 
 
 def _hash(token: str) -> str:

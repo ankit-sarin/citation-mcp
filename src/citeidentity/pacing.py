@@ -46,7 +46,7 @@ class _Budget:
 
 
 _budget: contextvars.ContextVar[_Budget | None] = contextvars.ContextVar(
-    "citation_mcp_budget", default=None
+    "citeidentity_budget", default=None
 )
 
 

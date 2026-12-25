@@ -18,11 +18,11 @@ BUDGET_BOUNDS = (1.0, 3600.0)  # seconds, inclusive
 
 # Variable name -> (RateConfig attribute, default)
 _SETTINGS: dict[str, tuple[str, float]] = {
-    "CITATION_MCP_RATE_SEMANTIC_SCHOLAR": ("semantic_scholar", 0.7),
-    "CITATION_MCP_RATE_CROSSREF_QUERY": ("crossref_query", 2.5),
-    "CITATION_MCP_RATE_CROSSREF_SINGLE": ("crossref_single", 8.0),
-    "CITATION_MCP_RATE_PUBMED": ("pubmed", 7.0),  # with an NCBI key; keyless stays 3/s
-    "CITATION_MCP_BULK_BUDGET_SECONDS": ("bulk_budget_seconds", 210.0),
+    "CITEIDENTITY_RATE_SEMANTIC_SCHOLAR": ("semantic_scholar", 0.7),
+    "CITEIDENTITY_RATE_CROSSREF_QUERY": ("crossref_query", 2.5),
+    "CITEIDENTITY_RATE_CROSSREF_SINGLE": ("crossref_single", 8.0),
+    "CITEIDENTITY_RATE_PUBMED": ("pubmed", 7.0),  # with an NCBI key; keyless stays 3/s
+    "CITEIDENTITY_BULK_BUDGET_SECONDS": ("bulk_budget_seconds", 210.0),
 }
 
 

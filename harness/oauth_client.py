@@ -1,4 +1,4 @@
-"""OAuth 2.1 PKCE client for the citation-mcp harness."""
+"""OAuth 2.1 PKCE client for the citeidentity harness."""
 
 from __future__ import annotations
 
@@ -112,13 +112,13 @@ class HarnessOAuthClient:
 
     def __init__(
         self,
-        base_url: str = "https://citation-mcp.digitalsurgeon.dev",
+        base_url: str = "https://citeidentity.digitalsurgeon.dev",
         config_dir: Path | None = None,
         http_client: httpx.Client | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         if config_dir is None:
-            self.config_dir = Path.home() / ".config" / "citation-mcp" / "harness"
+            self.config_dir = Path.home() / ".config" / "citeidentity" / "harness"
         else:
             self.config_dir = Path(config_dir)
         self._http = http_client
@@ -205,7 +205,7 @@ class HarnessOAuthClient:
             return existing
         meta = self._get_as_metadata()
         body = {
-            "client_name": "citation-mcp-harness",
+            "client_name": "citeidentity-harness",
             "redirect_uris": [REDIRECT_URI],
             "token_endpoint_auth_method": "none",
             "grant_types": ["authorization_code", "refresh_token"],

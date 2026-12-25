@@ -1,8 +1,8 @@
-# citation-mcp — Architectural Notes
+# citeidentity — Architectural Notes
 
 ## Project purpose
 
-citation-mcp is a self-hosted MCP server providing citation tools that gap-fill
+citeidentity is a self-hosted MCP server providing citation tools that gap-fill
 against Anthropic's hosted PubMed connector and `web_fetch`. It is the Python
 implementation on the DGX Spark, eventually exposed via Cloudflare Tunnel to
 `claude.ai` as a custom connector. The repo is implementer-side only —
@@ -36,7 +36,7 @@ and arrive here as task specs.
     when input has explicit `arxiv_id`, or `resolveIdentifier` is called with
     `from_type='arxiv'`)
 - **Pacing (v1.0.5).** One pacer per database per process, first in first out, no burst, retries included. Code defaults: Semantic Scholar 0.7 req/sec, Crossref list/query 2.5 and single record 8, PubMed 7 with key; OpenAlex unpaced; arXiv one request per 3 s. Limits are per key and pacing is per process: another process on the same keys adds its own full rate, and a directly built client uses the code defaults unless it is given its own pacers.
-- **Bulk budget.** `CITATION_MCP_BULK_BUDGET_SECONDS` (code default 210; deployed 100) sets one deadline per tool call. A database refused by it is listed in `databases_failed` as "<db> skipped: rate budget exhausted". Budget skips are not logged on the verify and bulk paths (`resolveIdentifier` logs them as a warning), and results carrying one are not cached.
+- **Bulk budget.** `CITEIDENTITY_BULK_BUDGET_SECONDS` (code default 210; deployed 100) sets one deadline per tool call. A database refused by it is listed in `databases_failed` as "<db> skipped: rate budget exhausted". Budget skips are not logged on the verify and bulk paths (`resolveIdentifier` logs them as a warning), and results carrying one are not cached.
 - SQLite cache (aiosqlite) with differential TTL: 14 days for matches and resolved
   identifiers with every database answering; 24 hours for a match with a failure, a
   conflict, a miss, and an identifier not found. A miss with a failure, and any result
@@ -54,9 +54,9 @@ and arrive here as task specs.
 
 **Production deployment (Phase 1.D.1).**
 
-- systemd unit at `/etc/systemd/system/citation-mcp.service`; the main unit carries no `Environment=`. Drop-ins in `.service.d/`, applied in name order: `10-restart.conf` (`RestartPreventExitStatus=2`), `20-budget.conf` (`CITATION_MCP_BULK_BUDGET_SECONDS=100`) and `override.conf` (settings and secrets, 640 root:root; secrets never inline in the main unit). etckeeper tracks `/etc`. Process runs as `ankitsarin`, bound to `127.0.0.1:8080`.
+- systemd unit at `/etc/systemd/system/citeidentity.service`; the main unit carries no `Environment=`. Drop-ins in `.service.d/`, applied in name order: `10-restart.conf` (`RestartPreventExitStatus=2`), `20-budget.conf` (`CITEIDENTITY_BULK_BUDGET_SECONDS=100`) and `override.conf` (settings and secrets, 640 root:root; secrets never inline in the main unit). etckeeper tracks `/etc`. Process runs as `ankitsarin`, bound to `127.0.0.1:8080`.
 - Fronted by Cloudflare Tunnel + Cloudflare Access at
-  `https://citation-mcp.digitalsurgeon.dev`. Access OTP gates
+  `https://citeidentity.digitalsurgeon.dev`. Access OTP gates
   `/oauth/authorize` only; all other paths bypass.
 - Hardening: `NoNewPrivileges`, `ProtectSystem=strict`,
   `ReadWritePaths=data logs`, `ProtectHome=read-only`, `PrivateTmp=true`.
@@ -64,7 +64,7 @@ and arrive here as task specs.
   on config errors (e.g. malformed `OAUTH_SIGNING_KEY`) so misconfiguration
   surfaces in `systemctl status` rather than masquerading as a running
   service.
-- An invalid `CITATION_MCP_*` value (a non-number, a rate outside 0.01–1000 per second, or a budget outside 1–3600 s) exits with status 2 naming the variable; `RestartPreventExitStatus=2` stops a restart loop. An empty value means the default.
+- An invalid `CITEIDENTITY_*` value (a non-number, a rate outside 0.01–1000 per second, or a budget outside 1–3600 s) exits with status 2 naming the variable; `RestartPreventExitStatus=2` stops a restart loop. An empty value means the default.
 - **Resource / audience (AUD-FIX-1024, v1.0.1).** One canonical resource =
   `OAUTH_AUDIENCE` with a single trailing slash stripped
   (`tokens.canonical_resource`). The protected-resource document advertises
@@ -75,7 +75,7 @@ and arrive here as task specs.
   production keeps it. The May-2026 claim that claude.ai builds
   `<server-base>/` is superseded: since 2026-10-17 it sends the
   protected-resource value, slashless (DIAG-1024).
-- Connector is **live at `https://citation-mcp.digitalsurgeon.dev`** as a
+- Connector is **live at `https://citeidentity.digitalsurgeon.dev`** as a
   claude.ai custom connector. The OFID is registered to the
   maintainer's personal claude.ai account; first connect was 09:35:24 UTC,
   first successful `tools/call` was 09:41:25 UTC (cache hit, ~14 ms
@@ -89,7 +89,7 @@ and arrive here as task specs.
   orphan-DCR-client cleanup endpoint
 - **Phase 3** — live-connector regression harness that exercises the
   30-row fixture (see "Regression baseline fixture" below) against
-  `https://citation-mcp.digitalsurgeon.dev` via the OAuth-gated `/mcp`
+  `https://citeidentity.digitalsurgeon.dev` via the OAuth-gated `/mcp`
   endpoint, not just the stdio transport used at fixture-capture time
 
 ## Database query policy
@@ -116,33 +116,33 @@ and arrive here as task specs.
 | `NCBI_API_KEY` | (none) | NCBI E-utilities key for PubMed | PubMed runs at 3 req/sec instead of 10 |
 | `OPENALEX_API_KEY` | (none) | OpenAlex API key | OpenAlex not queried; listed in `databases_failed` on every result (v1.1.0), so misses are not cached |
 | `SEMANTIC_SCHOLAR_API_KEY` | (none) | Semantic Scholar Graph API key | Semantic Scholar runs unauthenticated, at Semantic Scholar's lower anonymous limit; the pacer stays at its configured rate |
-| `CACHE_DB_PATH` | `~/projects/citation-mcp/data/cache.db` | SQLite cache location | n/a |
-| `CITATION_MCP_LOG_LEVEL` | `INFO` | Python logging level | n/a |
+| `CACHE_DB_PATH` | `~/projects/citeidentity/data/cache.db` | SQLite cache location | n/a |
+| `CITEIDENTITY_LOG_LEVEL` | `INFO` | Python logging level | n/a |
 | `OAUTH_SIGNING_KEY` | (none) | HS256 signing key (hex, ≥32 bytes) — **required** in HTTP mode | HTTP server refuses to start |
-| `OAUTH_ISSUER` | `https://citation-mcp.digitalsurgeon.dev` | OAuth 2.1 issuer URL surfaced in AS metadata | falls back to issuer default |
+| `OAUTH_ISSUER` | `https://citeidentity.digitalsurgeon.dev` | OAuth 2.1 issuer URL surfaced in AS metadata | falls back to issuer default |
 | `OAUTH_AUDIENCE` | same as issuer | JWT `aud` claim; canonicalized by stripping one trailing slash, so either form works (see "Production deployment") | n/a |
-| `OAUTH_DB_PATH` | `~/projects/citation-mcp/data/oauth.db` | aiosqlite store for clients, codes, refresh tokens | n/a |
+| `OAUTH_DB_PATH` | `~/projects/citeidentity/data/oauth.db` | aiosqlite store for clients, codes, refresh tokens | n/a |
 | `OAUTH_ALLOW_MISSING_CF_EMAIL` | `false` | Dev escape hatch — bypass `Cf-Access-Authenticated-User-Email` requirement | n/a |
 | `MCP_ORIGIN_ALLOWLIST` | `https://claude.ai` | CSV of allowed Origins for `POST /mcp` (CVE-2026-33252) | n/a |
-| `MCP_HOST_ALLOWLIST` | `citation-mcp.digitalsurgeon.dev,localhost,127.0.0.1` | CSV of allowed Host headers (CVE-2026-35568) | n/a |
-| `CITATION_MCP_RATE_SEMANTIC_SCHOLAR` | `0.7` | Semantic Scholar pacer, req/sec | code default |
-| `CITATION_MCP_RATE_CROSSREF_QUERY` | `2.5` | Crossref list/query pacer, req/sec | code default |
-| `CITATION_MCP_RATE_CROSSREF_SINGLE` | `8` | Crossref single-record pacer, req/sec | code default |
-| `CITATION_MCP_RATE_PUBMED` | `7` | PubMed pacer with key, req/sec | code default |
-| `CITATION_MCP_BULK_BUDGET_SECONDS` | `210` | One deadline per tool call, seconds (deployed 100 via `20-budget.conf`) | code default |
+| `MCP_HOST_ALLOWLIST` | `citeidentity.digitalsurgeon.dev,localhost,127.0.0.1` | CSV of allowed Host headers (CVE-2026-35568) | n/a |
+| `CITEIDENTITY_RATE_SEMANTIC_SCHOLAR` | `0.7` | Semantic Scholar pacer, req/sec | code default |
+| `CITEIDENTITY_RATE_CROSSREF_QUERY` | `2.5` | Crossref list/query pacer, req/sec | code default |
+| `CITEIDENTITY_RATE_CROSSREF_SINGLE` | `8` | Crossref single-record pacer, req/sec | code default |
+| `CITEIDENTITY_RATE_PUBMED` | `7` | PubMed pacer with key, req/sec | code default |
+| `CITEIDENTITY_BULK_BUDGET_SECONDS` | `210` | One deadline per tool call, seconds (deployed 100 via `20-budget.conf`) | code default |
 
 ## How to run locally
 
 ```bash
 uv sync
-uv run mcp dev src/citation_mcp/server.py        # mcp-inspector (stdio)
-uv run citation-mcp                              # stdio server
+uv run mcp dev src/citeidentity/server.py        # mcp-inspector (stdio)
+uv run citeidentity                              # stdio server
 OAUTH_SIGNING_KEY=$(openssl rand -hex 32) \
-  uv run citation-mcp --transport http --port 8090   # HTTP server (local dev)
+  uv run citeidentity --transport http --port 8090   # HTTP server (local dev)
 ```
 
-For the deployed service, use `systemctl {status,restart,stop} citation-mcp`
-on the DGX; logs via `journalctl -u citation-mcp -f`.
+For the deployed service, use `systemctl {status,restart,stop} citeidentity`
+on the DGX; logs via `journalctl -u citeidentity -f`.
 
 ## How to run tests
 
@@ -166,13 +166,13 @@ Current count from a clean checkout: **1334 passing + 4 skipped** (measured
 Of the skipped, 2 are offline replays in `tests/harness/test_replay.py`, which run only
 where their gitignored sidecars exist. The other 2 are live upstream-contract checks in
 `tests/test_arxiv_id_authority_live.py`, which run only under
-`CITATION_MCP_LIVE=1` (and `pytest.skip` — never fail — when Semantic Scholar
+`CITEIDENTITY_LIVE=1` (and `pytest.skip` — never fail — when Semantic Scholar
 is rate-limited/unavailable).
 
-Live integration tests are gated behind `CITATION_MCP_LIVE=1`:
+Live integration tests are gated behind `CITEIDENTITY_LIVE=1`:
 
 ```bash
-CITATION_MCP_LIVE=1 uv run pytest -v -k integration
+CITEIDENTITY_LIVE=1 uv run pytest -v -k integration
 ```
 
 ## Speed targets

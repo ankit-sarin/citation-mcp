@@ -7,10 +7,10 @@ import time
 
 import pytest
 
-from citation_mcp import input_check
-from citation_mcp.scoring import title_numbers
-from citation_mcp.title_rule import title_verdict
-from citation_mcp.title_text import clean_title_text, split_mark, split_notice
+from citeidentity import input_check
+from citeidentity.scoring import title_numbers
+from citeidentity.title_rule import title_verdict
+from citeidentity.title_text import clean_title_text, split_mark, split_notice
 from tests._world import A, World, cache, cite, messages, offline  # noqa: F401
 from tests.test_v110_o_uncaught import PerDatabase
 

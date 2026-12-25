@@ -6,7 +6,7 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from citation_mcp.server import _empty_canonical_from_input, verify_citation
+from citeidentity.server import _empty_canonical_from_input, verify_citation
 
 from .conftest import (
     POLACK_ARXIV_FEED_EMPTY,
@@ -461,7 +461,7 @@ async def test_arxiv_rate_limited_is_soft_warning(cache, monkeypatch):
     monkeypatch.setenv("NCBI_API_KEY", "k")
     monkeypatch.setenv("SEMANTIC_SCHOLAR_API_KEY", "k")
     # Compress the 5s backoff for test speed.
-    import citation_mcp.databases.arxiv as _ax
+    import citeidentity.databases.arxiv as _ax
     monkeypatch.setattr(_ax, "_BASE_BACKOFF", 0.01)
 
     def empty_404(request: httpx.Request) -> httpx.Response:

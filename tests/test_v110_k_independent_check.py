@@ -5,10 +5,10 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from citation_mcp import server
-from citation_mcp.cache import make_cache_key
-from citation_mcp.input_check import clean_arxiv
-from citation_mcp.scoring import normalize_doi, title_numbers_differ
+from citeidentity import server
+from citeidentity.cache import make_cache_key
+from citeidentity.input_check import clean_arxiv
+from citeidentity.scoring import normalize_doi, title_numbers_differ
 from tests._world import A, ALL_DBS, B, World, cache, cite, messages, offline  # noqa: F401
 
 

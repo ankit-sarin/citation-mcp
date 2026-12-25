@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-import citation_mcp
-from citation_mcp.cache import make_cache_key
-from citation_mcp.scoring import score_bibliographic_match
-from citation_mcp.server import bulk_verify_citations, verify_citation
+import citeidentity
+from citeidentity.cache import make_cache_key
+from citeidentity.scoring import score_bibliographic_match
+from citeidentity.server import bulk_verify_citations, verify_citation
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -138,7 +138,7 @@ def test_r5_golden_cache_key():
 
 
 def test_r5_golden_cache_key_only_the_version_moved(monkeypatch):
-    from citation_mcp import cache as cache_mod
+    from citeidentity import cache as cache_mod
 
     monkeypatch.setattr(cache_mod, "_CACHE_KEY_VERSION", 2)
     assert make_cache_key(GOLDEN_INPUT) == GOLDEN_KEY_V2
@@ -237,9 +237,9 @@ def test_fix_c_leading_empty_author_is_ignored_for_first_author():
 
 
 def test_r5_guard_four_version_strings_agree():
-    v = citation_mcp.__version__
+    v = citeidentity.__version__
     assert tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"] == v
     lock = tomllib.loads((ROOT / "uv.lock").read_text())
-    assert [p["version"] for p in lock["package"] if p["name"] == "citation-mcp"] == [v]
+    assert [p["version"] for p in lock["package"] if p["name"] == "citeidentity"] == [v]
     cff = re.search(r"^version:\s*(\S+)\s*$", (ROOT / "CITATION.cff").read_text(), re.M)
     assert cff and cff.group(1) == v

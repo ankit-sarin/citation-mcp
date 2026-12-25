@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest_asyncio
 
-from citation_mcp.databases.pubmed import (
+from citeidentity.databases.pubmed import (
     PubMedClient,
     _parse_pubmed_article_set,
 )

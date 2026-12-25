@@ -6,12 +6,12 @@ import httpx
 import pytest
 from starlette.applications import Starlette
 
-from citation_mcp.auth.routes import OAuthConfig, build_oauth_routes
-from citation_mcp.auth.storage import OAuthStorage
+from citeidentity.auth.routes import OAuthConfig, build_oauth_routes
+from citeidentity.auth.storage import OAuthStorage
 
 SIGNING_KEY = "x" * 64
-ISSUER = "https://citation-mcp.example.com"
-AUDIENCE = "https://citation-mcp.example.com"
+ISSUER = "https://citeidentity.example.com"
+AUDIENCE = "https://citeidentity.example.com"
 
 
 @pytest.fixture

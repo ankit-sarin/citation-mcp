@@ -13,9 +13,9 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from citation_mcp.auth.storage import OAuthStorage
-from citation_mcp.auth.tokens import issue_access_token
-from citation_mcp.http_app import build_http_app
+from citeidentity.auth.storage import OAuthStorage
+from citeidentity.auth.tokens import issue_access_token
+from citeidentity.http_app import build_http_app
 from tests.auth.test_e2e_flow import lifespan_manager
 
 SIGNING_KEY = "x" * 64
@@ -26,10 +26,10 @@ async def app():
     storage = OAuthStorage(":memory:")
     a = build_http_app(
         signing_key=SIGNING_KEY,
-        issuer="https://citation-mcp.example.com",
-        audience="https://citation-mcp.example.com",
+        issuer="https://citeidentity.example.com",
+        audience="https://citeidentity.example.com",
         origin_allowlist=("https://claude.ai",),
-        host_allowlist=("citation-mcp.example.com", "localhost", "testserver"),
+        host_allowlist=("citeidentity.example.com", "localhost", "testserver"),
         storage=storage,
     )
     async with httpx.AsyncClient(
@@ -115,14 +115,14 @@ async def test_authenticated_mcp_with_public_host_is_not_421() -> None:
     Host header from our own allowlist gets 421 from inside the SDK.
     """
     storage = OAuthStorage(":memory:")
-    issuer = "https://citation-mcp.example.com"
+    issuer = "https://citeidentity.example.com"
     audience = issuer
     a = build_http_app(
         signing_key=SIGNING_KEY,
         issuer=issuer,
         audience=audience,
         origin_allowlist=("https://claude.ai",),
-        host_allowlist=("citation-mcp.example.com", "localhost", "testserver"),
+        host_allowlist=("citeidentity.example.com", "localhost", "testserver"),
         storage=storage,
     )
     token = issue_access_token(
@@ -137,13 +137,13 @@ async def test_authenticated_mcp_with_public_host_is_not_421() -> None:
         async with lifespan_manager(a):
             async with httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=a),
-                base_url="http://citation-mcp.example.com",
+                base_url="http://citeidentity.example.com",
             ) as client:
                 resp = await client.post(
                     "/mcp",
                     json={"jsonrpc": "2.0", "method": "initialize", "id": 1},
                     headers={
-                        "host": "citation-mcp.example.com",
+                        "host": "citeidentity.example.com",
                         "authorization": f"Bearer {token}",
                         "origin": "https://claude.ai",
                         "content-type": "application/json",

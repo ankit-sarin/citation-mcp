@@ -17,8 +17,8 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import pytest
 
-from citation_mcp.auth.storage import OAuthStorage
-from citation_mcp.http_app import build_http_app
+from citeidentity.auth.storage import OAuthStorage
+from citeidentity.http_app import build_http_app
 
 
 @contextlib.asynccontextmanager
@@ -46,7 +46,7 @@ async def lifespan_manager(app) -> AsyncIterator[None]:
         await task
 
 SIGNING_KEY = "x" * 64
-ISSUER = "https://citation-mcp.example.com"
+ISSUER = "https://citeidentity.example.com"
 AUDIENCE = ISSUER
 REDIRECT = "https://claude.ai/api/mcp/auth_callback"
 VERIFIER = "this-is-a-pkce-verifier-at-least-43-characters-long-1234567"
@@ -66,7 +66,7 @@ async def app_and_storage():
         issuer=ISSUER,
         audience=AUDIENCE,
         origin_allowlist=("https://claude.ai",),
-        host_allowlist=("testserver", "localhost", "citation-mcp.example.com"),
+        host_allowlist=("testserver", "localhost", "citeidentity.example.com"),
         storage=storage,
     )
     async with lifespan_manager(app):

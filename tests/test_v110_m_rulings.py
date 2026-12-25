@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from citation_mcp.cache import make_cache_key
-from citation_mcp.title_rule import title_verdict
+from citeidentity.cache import make_cache_key
+from citeidentity.title_rule import title_verdict
 from tests import _world
 from tests._world import A, ALL_DBS, B, World, cache, cite, messages, offline  # noqa: F401
 

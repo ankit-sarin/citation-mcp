@@ -8,7 +8,7 @@ import time
 import httpx
 import pytest_asyncio
 
-from citation_mcp.databases.arxiv import ArxivClient
+from citeidentity.databases.arxiv import ArxivClient
 
 from .conftest import ARXIV_SAMPLE_FEED, POLACK_ARXIV_FEED_EMPTY, make_mock_arxiv_client
 

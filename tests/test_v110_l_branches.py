@@ -5,8 +5,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from citation_mcp import input_check, server
-from citation_mcp.input_check import contradicts, differences, journals_agree, nothing_to_compare, same_work, surnames_agree
+from citeidentity import input_check, server
+from citeidentity.input_check import contradicts, differences, journals_agree, nothing_to_compare, same_work, surnames_agree
 from tests._world import A, ALL_DBS, B, World, cache, cite, messages, offline  # noqa: F401
 
 UNKNOWN = "10.1000/zzz"

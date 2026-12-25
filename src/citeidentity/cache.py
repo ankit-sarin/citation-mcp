@@ -31,7 +31,7 @@ def _default_db_path() -> Path:
     env = os.environ.get("CACHE_DB_PATH")
     if env:
         return Path(env).expanduser()
-    return Path.home() / "projects" / "citation-mcp" / "data" / "cache.db"
+    return Path.home() / "projects" / "citeidentity" / "data" / "cache.db"
 
 
 # Raise this whenever the content or the meaning of a cached result changes.

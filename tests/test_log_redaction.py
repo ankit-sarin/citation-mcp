@@ -18,7 +18,7 @@ import os
 import httpx
 import pytest
 
-from citation_mcp.log_redaction import (
+from citeidentity.log_redaction import (
     QueryParamRedactionFilter,
     _redact,
     install_redaction_filter,
@@ -160,7 +160,7 @@ def test_filter_never_raises_on_weird_msg():
 
 
 def test_install_is_idempotent():
-    logger_name = "citation_mcp_test_idempotent"
+    logger_name = "citeidentity_test_idempotent"
     logger = logging.getLogger(logger_name)
     # Clean slate.
     for existing in list(logger.filters):

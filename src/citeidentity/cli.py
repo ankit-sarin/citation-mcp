@@ -1,4 +1,4 @@
-"""citation-mcp CLI — dispatches to stdio or HTTP transport.
+"""citeidentity CLI — dispatches to stdio or HTTP transport.
 
 Default transport is stdio (preserves all existing local-Claude-Code harness
 behavior). --transport http boots a Starlette + uvicorn app exposing OAuth
@@ -27,7 +27,7 @@ def _http_main(host: str, port: int) -> None:
 
     from .http_app import build_http_app_from_env
 
-    log_level = os.environ.get("CITATION_MCP_LOG_LEVEL", "INFO").upper()
+    log_level = os.environ.get("CITEIDENTITY_LOG_LEVEL", "INFO").upper()
     logging.basicConfig(
         level=log_level,
         format="%(asctime)s %(name)s %(levelname)s %(message)s",
@@ -37,7 +37,7 @@ def _http_main(host: str, port: int) -> None:
 
 
 def _config_error_exit(err: Exception) -> None:
-    """v1.0.5 (CM-108F): an invalid CITATION_MCP_* setting stops the process before it serves."""
+    """v1.0.5 (CM-108F): an invalid CITEIDENTITY_* setting stops the process before it serves."""
     print(
         f"error: {err}\n"
         "       set it to a valid value, or unset it to use the default, then start again",
@@ -50,8 +50,8 @@ def main() -> None:
     from .config import ConfigError
 
     parser = argparse.ArgumentParser(
-        prog="citation-mcp",
-        description="citation-mcp server: stdio MCP (default) or HTTP transport.",
+        prog="citeidentity",
+        description="citeidentity server: stdio MCP (default) or HTTP transport.",
     )
     parser.add_argument(
         "--transport",

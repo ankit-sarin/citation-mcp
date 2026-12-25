@@ -9,7 +9,7 @@ contract the mocks assume still holds in production:
   * row_028 (explicit arxiv + resolved DOI): arxiv_id survives suppressing
     arXiv, because SS independently carries it (single-drop redundancy).
 
-Gated behind CITATION_MCP_LIVE=1 so it never runs in the normal suite. It must
+Gated behind CITEIDENTITY_LIVE=1 so it never runs in the normal suite. It must
 NEVER flake: unauthenticated / rate-limited / unavailable upstreams cause a
 pytest.skip with a clear reason, never a failure. Suppression uses
 verify_citation's own graceful-degradation seam (passing a client as None).
@@ -25,17 +25,17 @@ import tempfile
 
 import pytest
 
-from citation_mcp.cache import Cache
-from citation_mcp.databases.crossref import CrossrefClient
-from citation_mcp.databases.pubmed import PubMedClient
-from citation_mcp.databases.openalex import OpenAlexClient
-from citation_mcp.databases.semantic_scholar import SemanticScholarClient
-from citation_mcp.databases.arxiv import ArxivClient
-from citation_mcp.server import verify_citation
+from citeidentity.cache import Cache
+from citeidentity.databases.crossref import CrossrefClient
+from citeidentity.databases.pubmed import PubMedClient
+from citeidentity.databases.openalex import OpenAlexClient
+from citeidentity.databases.semantic_scholar import SemanticScholarClient
+from citeidentity.databases.arxiv import ArxivClient
+from citeidentity.server import verify_citation
 
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("CITATION_MCP_LIVE"),
-    reason="live upstream-contract check; set CITATION_MCP_LIVE=1 to run",
+    not os.environ.get("CITEIDENTITY_LIVE"),
+    reason="live upstream-contract check; set CITEIDENTITY_LIVE=1 to run",
 )
 
 

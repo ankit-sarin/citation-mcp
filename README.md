@@ -1,4 +1,4 @@
-# citation-mcp
+# citeidentity
 
 A self-hosted Model Context Protocol server for citation verification, integrity,
 and discovery — built to complement Anthropic's hosted PubMed connector and
@@ -99,8 +99,8 @@ Western forms are recognised).
 ## Quick start
 
 ```bash
-git clone git@github.com:ankit-sarin/citation-mcp.git
-cd citation-mcp
+git clone git@github.com:ankit-sarin/citeidentity.git
+cd citeidentity
 uv sync
 uv run pytest
 ```
@@ -108,13 +108,13 @@ uv run pytest
 To launch the server interactively in mcp-inspector:
 
 ```bash
-uv run mcp dev src/citation_mcp/server.py
+uv run mcp dev src/citeidentity/server.py
 ```
 
 To run the stdio server directly (for an MCP client to launch):
 
 ```bash
-uv run citation-mcp
+uv run citeidentity
 ```
 
 To launch the HTTP transport (requires `OAUTH_SIGNING_KEY` — see
@@ -122,7 +122,7 @@ To launch the HTTP transport (requires `OAUTH_SIGNING_KEY` — see
 
 ```bash
 export OAUTH_SIGNING_KEY=$(openssl rand -hex 32)
-uv run citation-mcp --transport http --port 8080
+uv run citeidentity --transport http --port 8080
 ```
 
 ## Configuration
@@ -140,7 +140,7 @@ export SEMANTIC_SCHOLAR_API_KEY=...
 
 ### Request pacing and time budget
 
-citation-mcp spaces its requests to Crossref, PubMed and Semantic Scholar and gives every
+citeidentity spaces its requests to Crossref, PubMed and Semantic Scholar and gives every
 tool call a time budget. The pacing is per process: within one server process, every
 tool call and request, in both the HTTP and the stdio transport, draws on the same
 per-database pacing, however many citations or calls are in flight. It does not reach
@@ -154,11 +154,11 @@ variable. Unset or empty means the default.
 
 | Variable | Default | Unit | What it controls |
 |---|---|---|---|
-| `CITATION_MCP_RATE_SEMANTIC_SCHOLAR` | `0.7` | requests per second | Semantic Scholar, all endpoints together (the API key's limit is 1 per second across all endpoints). |
-| `CITATION_MCP_RATE_CROSSREF_QUERY` | `2.5` | requests per second | Crossref list/query requests (title and bibliographic searches). |
-| `CITATION_MCP_RATE_CROSSREF_SINGLE` | `8` | requests per second | Crossref single-record requests (DOI lookups). |
-| `CITATION_MCP_RATE_PUBMED` | `7` | requests per second | PubMed (esearch and efetch together) when `NCBI_API_KEY` is set. Without a key PubMed stays at 3 per second whatever this is set to; the value is still checked at startup, so an invalid one stops the process either way. |
-| `CITATION_MCP_BULK_BUDGET_SECONDS` | `210` | seconds | The time budget of every tool call: verifyCitation, bulkVerifyCitations (one budget for the whole batch) and resolveIdentifier. A budget much above the default can make a call run past claude.ai's 300 s tool-call limit. |
+| `CITEIDENTITY_RATE_SEMANTIC_SCHOLAR` | `0.7` | requests per second | Semantic Scholar, all endpoints together (the API key's limit is 1 per second across all endpoints). |
+| `CITEIDENTITY_RATE_CROSSREF_QUERY` | `2.5` | requests per second | Crossref list/query requests (title and bibliographic searches). |
+| `CITEIDENTITY_RATE_CROSSREF_SINGLE` | `8` | requests per second | Crossref single-record requests (DOI lookups). |
+| `CITEIDENTITY_RATE_PUBMED` | `7` | requests per second | PubMed (esearch and efetch together) when `NCBI_API_KEY` is set. Without a key PubMed stays at 3 per second whatever this is set to; the value is still checked at startup, so an invalid one stops the process either way. |
+| `CITEIDENTITY_BULK_BUDGET_SECONDS` | `210` | seconds | The time budget of every tool call: verifyCitation, bulkVerifyCitations (one budget for the whole batch) and resolveIdentifier. A budget much above the default can make a call run past claude.ai's 300 s tool-call limit. |
 
 Every attempt is paced, retries included. When a request, a retry wait or arXiv's 3 s
 spacing could not start before the call's budget runs out, that database is skipped for
@@ -170,10 +170,10 @@ after it, within its client timeout (10–30 s). OpenAlex and arXiv are not rate
 
 A client constructed directly (`CrossrefClient()`, `PubMedClient()`,
 `SemanticScholarClient()`) paces itself at the built-in default rates above, not at the
-`CITATION_MCP_*` settings, and `pacer=None` (for Crossref, `query_pacer=None` and
+`CITEIDENTITY_*` settings, and `pacer=None` (for Crossref, `query_pacer=None` and
 `single_pacer=None`) turns its pacing off; a directly built
 `ArxivClient()` keeps its own 3 s spacing. A script that shares the server's keys must
-pass its own pacers (`citation_mcp.pacing.RatePacer`) set to its share of each limit.
+pass its own pacers (`citeidentity.pacing.RatePacer`) set to its share of each limit.
 
 A match with any database failed, or with arXiv rate-limited, is cached for 24 hours
 rather than 14 days, so the gap is refilled soon. A miss with a failure is not cached. A result in which any database was
@@ -183,7 +183,7 @@ skipped by the budget is not cached at all.
 
 httpx logs each outbound request URL at INFO. NCBI E-utilities and OpenAlex
 authenticate via `api_key=` query params, which would otherwise leak the
-key into log files and terminal scrollback. On package import, citation-mcp
+key into log files and terminal scrollback. On package import, citeidentity
 installs `QueryParamRedactionFilter` on the `httpx` logger; sensitive query
 values (`api_key`, `apikey`, `api-key`, `key`, `token`, `access_token`,
 `refresh_token`, `client_secret`) are rewritten to `***` before emission.
@@ -198,7 +198,7 @@ embed the unredacted URL in logs and tracebacks.
 
 **Re-attaching after dictConfig.** If a consumer reconfigures Python
 logging via `logging.config.dictConfig` after import, call
-`citation_mcp.log_redaction.install_redaction_filter()` afterward to
+`citeidentity.log_redaction.install_redaction_filter()` afterward to
 reattach the filter.
 
 ## HTTP transport and OAuth
@@ -214,13 +214,13 @@ documents (`/.well-known/oauth-authorization-server`,
 | Variable | Required | Default | Notes |
 |---|---|---|---|
 | `OAUTH_SIGNING_KEY` | yes (http) | — | 32-byte hex; generate via `openssl rand -hex 32`. |
-| `OAUTH_ISSUER` | no | `https://citation-mcp.digitalsurgeon.dev` | `iss` claim and discovery base URL. |
+| `OAUTH_ISSUER` | no | `https://citeidentity.digitalsurgeon.dev` | `iss` claim and discovery base URL. |
 | `OAUTH_AUDIENCE` | no | same as `OAUTH_ISSUER` | `aud` claim. |
 | `OAUTH_DB_PATH` | no | `data/oauth.db` | aiosqlite path for clients + tokens. |
 | `OAUTH_ALLOW_MISSING_CF_EMAIL` | no | `false` | Dev only: bypass the Cloudflare Access header check. |
 | `OAUTH_DEV_USER_EMAIL` | no | `dev@localhost` | Fallback `sub` when the dev bypass is on. |
 | `MCP_ORIGIN_ALLOWLIST` | no | `https://claude.ai` | CSV; enforced on `/mcp` POST. |
-| `MCP_HOST_ALLOWLIST` | no | `citation-mcp.digitalsurgeon.dev,localhost,127.0.0.1` | CSV; enforced globally. |
+| `MCP_HOST_ALLOWLIST` | no | `citeidentity.digitalsurgeon.dev,localhost,127.0.0.1` | CSV; enforced globally. |
 | `MCP_HTTP_HOST` | no | `127.0.0.1` | CLI default, overridden by `--host`. |
 | `MCP_HTTP_PORT` | no | `8080` | CLI default, overridden by `--port`. |
 
@@ -258,7 +258,7 @@ JWKS — this is intentional and documented).
 
 ## Citation
 
-If you use citation-mcp in your research, please cite the archived release on Zenodo.
+If you use citeidentity in your research, please cite the archived release on Zenodo.
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24215783.svg)](https://doi.org/10.5281/zenodo.24215783)
 
@@ -271,13 +271,13 @@ If you use citation-mcp in your research, please cite the archived release on Ze
 
 Cite the version DOI of the release you used, so readers can retrieve the exact code. Citation metadata is in [CITATION.cff](CITATION.cff); GitHub's "Cite this repository" button formats it as APA or BibTeX.
 
-Example: Sarin A. citation-mcp: self-hosted MCP server for citation verification. Version 1.1.0. Zenodo; 2026. doi:10.5281/zenodo.25540665
+Example: Sarin A. citeidentity: self-hosted MCP server for citation verification. Version 1.1.0. Zenodo; 2026. doi:10.5281/zenodo.25540665
 
 ## Acknowledgements
 
-citation-mcp queries Crossref, PubMed (NCBI E-utilities), OpenAlex, Semantic Scholar and arXiv. We thank each of them for providing open scholarly metadata.
+citeidentity queries Crossref, PubMed (NCBI E-utilities), OpenAlex, Semantic Scholar and arXiv. We thank each of them for providing open scholarly metadata.
 
-Semantic Scholar data are used under the Semantic Scholar API License Agreement. Work that uses citation-mcp should cite:
+Semantic Scholar data are used under the Semantic Scholar API License Agreement. Work that uses citeidentity should cite:
 
 Kinney R, Anastasiades C, Authur R, et al. The Semantic Scholar Open Data Platform. arXiv. 2023. arXiv:2301.10140. doi:10.48550/arXiv.2301.10140
 

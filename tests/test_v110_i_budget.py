@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from citation_mcp import pacing
-from citation_mcp.databases.crossref import CrossrefClient
-from citation_mcp.databases.pubmed import PubMedClient
-from citation_mcp.pacing import RateBudgetExhausted, RatePacer
+from citeidentity import pacing
+from citeidentity.databases.crossref import CrossrefClient
+from citeidentity.databases.pubmed import PubMedClient
+from citeidentity.pacing import RateBudgetExhausted, RatePacer
 from tests._world import A, B, World, cache, cite, lifetimes, messages, offline  # noqa: F401
 
 
@@ -75,7 +75,7 @@ async def test_follow_ups_go_through_the_pacers(cache):
 async def test_no_follow_up_starts_after_the_deadline(cache, monkeypatch):
     now = [0.0]
     real_budget = pacing.budget
-    monkeypatch.setattr("citation_mcp.server.budget", lambda s: real_budget(s, clock=lambda: now[0]))
+    monkeypatch.setattr("citeidentity.server.budget", lambda s: real_budget(s, clock=lambda: now[0]))
 
     class Slow(World):
         def crossref(self, path, q):

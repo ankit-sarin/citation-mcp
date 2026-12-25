@@ -6,10 +6,10 @@ import httpx
 import pytest
 from starlette.applications import Starlette
 
-from citation_mcp.auth.discovery import build_discovery_routes
+from citeidentity.auth.discovery import build_discovery_routes
 
 
-def _app(issuer: str = "https://citation-mcp.example.com", audience: str | None = None):
+def _app(issuer: str = "https://citeidentity.example.com", audience: str | None = None):
     return Starlette(
         routes=build_discovery_routes(issuer=issuer, audience=audience or issuer)
     )

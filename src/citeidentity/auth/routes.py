@@ -35,7 +35,7 @@ from . import tokens as tk
 from .storage import OAuthStorage, new_chain_id
 from .models import RefreshReuseDetected, RefreshTokenRecord
 
-logger = logging.getLogger("citation_mcp.auth.routes")
+logger = logging.getLogger("citeidentity.auth.routes")
 
 CF_ACCESS_EMAIL_HEADER = "cf-access-authenticated-user-email"
 
@@ -480,7 +480,7 @@ def load_config_from_env(storage: OAuthStorage) -> OAuthConfig:
             "Generate one with: openssl rand -hex 32"
         )
 
-    issuer = os.environ.get("OAUTH_ISSUER", "https://citation-mcp.digitalsurgeon.dev")
+    issuer = os.environ.get("OAUTH_ISSUER", "https://citeidentity.digitalsurgeon.dev")
     audience = os.environ.get("OAUTH_AUDIENCE", issuer)
     allow_missing = os.environ.get("OAUTH_ALLOW_MISSING_CF_EMAIL", "false").lower() in (
         "1",

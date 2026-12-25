@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import pytest
 
-from citation_mcp import input_check
-from citation_mcp.scoring import _title_similarity
-from citation_mcp.title_rule import title_verdict
-from citation_mcp.title_text import notice_from_types
+from citeidentity import input_check
+from citeidentity.scoring import _title_similarity
+from citeidentity.title_rule import title_verdict
+from citeidentity.title_text import notice_from_types
 from tests._world import A, World, cache, cite, offline  # noqa: F401
 
 T = A["title"]

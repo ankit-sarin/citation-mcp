@@ -19,7 +19,7 @@ from ..pacing import RatePacer, check_wait, paced, wait_fits
 _BASE_URL = "https://api.crossref.org"
 _DEFAULT_TIMEOUT = 10.0
 _DEFAULT_EMAIL = "axsarin@health.ucdavis.edu"
-_USER_AGENT_TEMPLATE = f"citation-mcp/{__version__} (mailto:{{email}})"
+_USER_AGENT_TEMPLATE = f"citeidentity/{__version__} (mailto:{{email}})"
 
 _MAX_RETRIES = 3
 _BASE_BACKOFF = 1.0  # seconds
@@ -54,7 +54,7 @@ def _earliest_year(item: dict) -> int | None:
 
 
 def _normalize_record(item: dict) -> dict:
-    """Convert a raw Crossref work record into the citation-mcp normalized shape."""
+    """Convert a raw Crossref work record into the citeidentity normalized shape."""
     raw_doi = item.get("DOI") or ""
     doi = normalize_doi(raw_doi) if raw_doi else None
 

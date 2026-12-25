@@ -28,18 +28,18 @@ import jwt
 import pytest
 from starlette.applications import Starlette
 
-from citation_mcp.auth import tokens as tk
-from citation_mcp.auth.discovery import build_discovery_routes
-from citation_mcp.auth.routes import OAuthConfig, build_oauth_routes
-from citation_mcp.auth.storage import OAuthStorage, new_chain_id
-from citation_mcp.auth.verifier import CitationMcpTokenVerifier
-from citation_mcp.http_app import build_http_app
+from citeidentity.auth import tokens as tk
+from citeidentity.auth.discovery import build_discovery_routes
+from citeidentity.auth.routes import OAuthConfig, build_oauth_routes
+from citeidentity.auth.storage import OAuthStorage, new_chain_id
+from citeidentity.auth.verifier import CiteIdentityTokenVerifier
+from citeidentity.http_app import build_http_app
 
 from .test_e2e_flow import lifespan_manager
 
 SIGNING_KEY = "x" * 64
-ISSUER = "https://citation-mcp.example.com"
-CANONICAL = "https://citation-mcp.example.com"
+ISSUER = "https://citeidentity.example.com"
+CANONICAL = "https://citeidentity.example.com"
 SLASHED = CANONICAL + "/"
 FOREIGN = "https://evil.example.com"
 REDIRECT = "https://claude.ai/api/mcp/auth_callback"
@@ -60,7 +60,7 @@ ACCEPTED_RESOURCES = pytest.mark.parametrize(
 # values that differ by more than one trailing slash
 FOREIGN_RESOURCES = pytest.mark.parametrize(
     "resource",
-    [FOREIGN, CANONICAL + "//", CANONICAL + "/mcp", "http://citation-mcp.example.com"],
+    [FOREIGN, CANONICAL + "//", CANONICAL + "/mcp", "http://citeidentity.example.com"],
     ids=["other-host", "double-slash", "sub-path", "http-scheme"],
 )
 
@@ -352,7 +352,7 @@ def _token_with_aud(aud: str) -> str:
 async def test_verifier_accepts_aud_equal_to_canonical_up_to_slash(
     configured_audience, aud
 ) -> None:
-    v = CitationMcpTokenVerifier(
+    v = CiteIdentityTokenVerifier(
         signing_key=SIGNING_KEY, issuer=ISSUER, audience=configured_audience
     )
     result = await v.verify_token(_token_with_aud(aud))
@@ -366,7 +366,7 @@ async def test_verifier_accepts_aud_equal_to_canonical_up_to_slash(
     ids=["other-host", "double-slash", "sub-path"],
 )
 async def test_verifier_rejects_aud_beyond_trailing_slash(configured_audience, aud) -> None:
-    v = CitationMcpTokenVerifier(
+    v = CiteIdentityTokenVerifier(
         signing_key=SIGNING_KEY, issuer=ISSUER, audience=configured_audience
     )
     assert await v.verify_token(_token_with_aud(aud)) is None

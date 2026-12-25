@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest_asyncio
 
-from citation_mcp.server import resolve_identifier
+from citeidentity.server import resolve_identifier
 
 from .conftest import (
     POLACK_DOI,

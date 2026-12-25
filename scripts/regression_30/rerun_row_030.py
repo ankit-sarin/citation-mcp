@@ -38,7 +38,7 @@ async def _run() -> dict:
     sub_env = {**os.environ, "CACHE_DB_PATH": str(CACHE_DB)}
     server_params = StdioServerParameters(
         command=sys.executable,
-        args=["-m", "citation_mcp.server"],
+        args=["-m", "citeidentity.server"],
         env=sub_env,
     )
 

@@ -1,4 +1,4 @@
-"""MCP server (stdio) for citation-mcp.
+"""MCP server (stdio) for citeidentity.
 
 Phase 1.B tools:
   - verifyCitation        — multi-DB verification with Layer 3 canonical merge
@@ -54,7 +54,7 @@ from .scoring import (
 from .title_rule import best_title, title_verdict, usable_title
 from .title_text import split_mark
 
-logger = logging.getLogger("citation_mcp")
+logger = logging.getLogger("citeidentity")
 
 # 14 days for confirmed matches, 24 hours for no-match outcomes (Phase 1.B refinement).
 _TTL_MATCH = 14 * 24 * 60 * 60
@@ -238,7 +238,7 @@ def register_tools(target: FastMCP) -> None:
     )(resolve_identifier_tool)
 
 
-mcp = FastMCP("citation-mcp", lifespan=_app_lifespan)
+mcp = FastMCP("citeidentity", lifespan=_app_lifespan)
 
 
 # ---------------------------------------------------------------------------
@@ -1544,7 +1544,7 @@ register_tools(mcp)
 
 
 def main() -> None:
-    log_level = os.environ.get("CITATION_MCP_LOG_LEVEL", "INFO").upper()
+    log_level = os.environ.get("CITEIDENTITY_LOG_LEVEL", "INFO").upper()
     logging.basicConfig(level=log_level, format="%(asctime)s %(name)s %(levelname)s %(message)s")
     # v1.0.5 (CM-108F): load the rates and build the pacing state before serving,
     # so an invalid setting stops the process here (ConfigError names the variable).

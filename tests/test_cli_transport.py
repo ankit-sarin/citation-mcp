@@ -14,7 +14,7 @@ def _python_run(*args, env_extra=None):
     if env_extra:
         env.update(env_extra)
     return subprocess.run(
-        [sys.executable, "-m", "citation_mcp.cli", *args],
+        [sys.executable, "-m", "citeidentity.cli", *args],
         capture_output=True,
         text=True,
         timeout=10,
@@ -35,7 +35,7 @@ def test_transport_http_without_signing_key_exits_with_hint(
 ) -> None:
     env = {k: v for k, v in os.environ.items() if k != "OAUTH_SIGNING_KEY"}
     result = subprocess.run(
-        [sys.executable, "-m", "citation_mcp.cli", "--transport", "http"],
+        [sys.executable, "-m", "citeidentity.cli", "--transport", "http"],
         capture_output=True,
         text=True,
         timeout=10,
@@ -51,7 +51,7 @@ def test_transport_http_with_short_key_exits_with_hint() -> None:
     env = os.environ.copy()
     env["OAUTH_SIGNING_KEY"] = "deadbeef"  # only 4 bytes when hex-decoded
     result = subprocess.run(
-        [sys.executable, "-m", "citation_mcp.cli", "--transport", "http"],
+        [sys.executable, "-m", "citeidentity.cli", "--transport", "http"],
         capture_output=True,
         text=True,
         timeout=10,
@@ -66,8 +66,8 @@ def test_build_http_app_returns_starlette_with_valid_env() -> None:
     """When OAUTH_SIGNING_KEY is set, the http_app factory builds cleanly."""
     from starlette.applications import Starlette
 
-    from citation_mcp.auth.storage import OAuthStorage
-    from citation_mcp.http_app import build_http_app
+    from citeidentity.auth.storage import OAuthStorage
+    from citeidentity.http_app import build_http_app
 
     storage = OAuthStorage(":memory:")
     app = build_http_app(

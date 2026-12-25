@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from citation_mcp import server
+from citeidentity import server
 from tests._world import A, ALL_DBS, B, FALSE, World, cache, cite, lifetimes, messages, offline  # noqa: F401
 
 IDS = [dict(doi=A["doi"]), dict(pmid=A["pmid"]), dict(arxiv_id=A["arxiv"])]

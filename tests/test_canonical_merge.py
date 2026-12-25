@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from citation_mcp.scoring import merge_canonical_records
+from citeidentity.scoring import merge_canonical_records
 
 
 def _make_record(source: str, **fields):

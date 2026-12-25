@@ -58,7 +58,7 @@ async def test_matched_carrier_with_count_surfaces_non_null(cache):
     a matched row, the connector must surface it (non-null, per-source dict) —
     NOT collapse it to null/zero. This is what stub_null/stub_zero used to guard
     in the live gate; it now lives here, deterministically."""
-    from citation_mcp.server import verify_citation
+    from citeidentity.server import verify_citation
 
     title = "A Cited Surgical Robotics Study With A Real Count Carrier"
     authors = [{"family": "Ibarra", "given": "Lucia"}]
@@ -113,7 +113,7 @@ async def test_matched_both_carriers_down_end_to_end_does_not_gate(cache):
     Crossref while both count carriers fail (429/timeout) yields a null count,
     and feeding that real response through the comparator still PASSES tolerant.
     This is the deterministic reconstruction of the 06-15 row_018 mechanism."""
-    from citation_mcp.server import verify_citation
+    from citeidentity.server import verify_citation
 
     title = "A Multi Database Study Whose Count Carriers Are Both Offline"
     authors = [{"family": "Okonkwo", "given": "Ada"}]

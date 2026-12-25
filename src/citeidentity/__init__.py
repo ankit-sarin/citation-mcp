@@ -1,4 +1,4 @@
-"""citation-mcp: self-hosted MCP server for citation verification, integrity, and discovery."""
+"""citeidentity: self-hosted MCP server for citation verification, integrity, and discovery."""
 
 from .log_redaction import install_redaction_filter
 

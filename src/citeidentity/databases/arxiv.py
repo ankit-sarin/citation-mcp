@@ -171,7 +171,7 @@ class ArxivClient:
         self._client = httpx.AsyncClient(
             timeout=timeout,
             transport=transport,
-            headers={"User-Agent": f"citation-mcp/{__version__}"},
+            headers={"User-Agent": f"citeidentity/{__version__}"},
         )
 
     async def _request(self, params: dict[str, Any]) -> httpx.Response:

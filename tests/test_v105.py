@@ -72,7 +72,7 @@ def _first_429_then(handler):
 
 
 async def test_t1_concurrent_acquirers_are_spaced_fifo_without_burst():
-    from citation_mcp.pacing import RatePacer
+    from citeidentity.pacing import RatePacer
 
     vt = VirtualTime(start=100.0)
     pacer = RatePacer(0.7, clock=vt.clock, sleep=vt.sleep)
@@ -94,7 +94,7 @@ async def test_t1_concurrent_acquirers_are_spaced_fifo_without_burst():
 
 @pytest.mark.parametrize("rate", [0.7, 2.5])
 async def test_t2_fractional_rates_give_expected_spacing(rate):
-    from citation_mcp.pacing import RatePacer
+    from citeidentity.pacing import RatePacer
 
     vt = VirtualTime()
     pacer = RatePacer(rate, clock=vt.clock, sleep=vt.sleep)
@@ -110,7 +110,7 @@ async def test_t2_fractional_rates_give_expected_spacing(rate):
 
 
 async def test_t3_deadline_returns_false_without_sleeping_past_it():
-    from citation_mcp.pacing import RatePacer
+    from citeidentity.pacing import RatePacer
 
     vt = VirtualTime()
     pacer = RatePacer(1.0, clock=vt.clock, sleep=vt.sleep)
@@ -133,7 +133,7 @@ async def test_t3_deadline_returns_false_without_sleeping_past_it():
 
 
 async def test_t4_crossref_list_and_single_use_separate_pacers():
-    from citation_mcp.databases.crossref import CrossrefClient
+    from citeidentity.databases.crossref import CrossrefClient
 
     q, s = CountingPacer(), CountingPacer()
     client = CrossrefClient(transport=httpx.MockTransport(polack_crossref_handler),
@@ -148,7 +148,7 @@ async def test_t4_crossref_list_and_single_use_separate_pacers():
 
 
 async def test_t5_crossref_retry_acquires_pacer_again(monkeypatch):
-    from citation_mcp.databases import crossref as mod
+    from citeidentity.databases import crossref as mod
 
     monkeypatch.setattr(mod, "_BASE_BACKOFF", 0.0)
     h, state = _first_429_then(polack_crossref_handler)
@@ -164,7 +164,7 @@ async def test_t5_crossref_retry_acquires_pacer_again(monkeypatch):
 
 
 async def test_t5_pubmed_retry_acquires_pacer_again(monkeypatch):
-    from citation_mcp.databases import pubmed as mod
+    from citeidentity.databases import pubmed as mod
 
     monkeypatch.setenv("NCBI_API_KEY", "test-ncbi-key")
     monkeypatch.setattr(mod, "_BASE_BACKOFF", 0.0)
@@ -180,7 +180,7 @@ async def test_t5_pubmed_retry_acquires_pacer_again(monkeypatch):
 
 
 async def test_t5_semantic_scholar_retry_acquires_pacer_again(monkeypatch):
-    from citation_mcp.databases import semantic_scholar as mod
+    from citeidentity.databases import semantic_scholar as mod
 
     monkeypatch.setenv("SEMANTIC_SCHOLAR_API_KEY", "test-s2-key")
     monkeypatch.setattr(mod, "_BASE_BACKOFF", 0.0)
@@ -201,11 +201,11 @@ async def test_t5_semantic_scholar_retry_acquires_pacer_again(monkeypatch):
 
 
 async def test_t6_bulk_budget_exhaustion_skips_databases_without_raising(cache, monkeypatch):
-    from citation_mcp.databases.crossref import CrossrefClient
-    from citation_mcp.databases.pubmed import PubMedClient
-    from citation_mcp.databases.semantic_scholar import SemanticScholarClient
-    from citation_mcp.pacing import RatePacer
-    from citation_mcp.server import bulk_verify_citations
+    from citeidentity.databases.crossref import CrossrefClient
+    from citeidentity.databases.pubmed import PubMedClient
+    from citeidentity.databases.semantic_scholar import SemanticScholarClient
+    from citeidentity.pacing import RatePacer
+    from citeidentity.server import bulk_verify_citations
 
     monkeypatch.setenv("OPENALEX_API_KEY", "test-openalex-key")
     monkeypatch.setenv("NCBI_API_KEY", "test-ncbi-key")
@@ -247,9 +247,9 @@ async def test_t6_bulk_budget_exhaustion_skips_databases_without_raising(cache, 
 
 
 async def test_t6_resolve_identifier_budget_exhaustion_is_reported(cache, monkeypatch):
-    from citation_mcp.databases.semantic_scholar import SemanticScholarClient
-    from citation_mcp.pacing import RatePacer
-    from citation_mcp.server import resolve_identifier
+    from citeidentity.databases.semantic_scholar import SemanticScholarClient
+    from citeidentity.pacing import RatePacer
+    from citeidentity.server import resolve_identifier
 
     monkeypatch.setenv("SEMANTIC_SCHOLAR_API_KEY", "test-s2-key")
     pacer = RatePacer(0.7)
@@ -273,7 +273,7 @@ async def test_t6_resolve_identifier_budget_exhaustion_is_reported(cache, monkey
 
 
 async def _verify_with_crossref_handler(cache, polack_multi_db, crossref_handler):
-    from citation_mcp.server import verify_citation
+    from citeidentity.server import verify_citation
 
     crossref = make_mock_crossref_client(crossref_handler)
     try:
@@ -331,8 +331,8 @@ async def test_t9_ttl_matched_clean_is_14_days(cache, polack_multi_db):
 
 
 async def test_t9_ttl_matched_with_failed_database_is_24_hours(cache, polack_multi_db, monkeypatch):
-    from citation_mcp.databases import semantic_scholar as s2mod
-    from citation_mcp.server import verify_citation
+    from citeidentity.databases import semantic_scholar as s2mod
+    from citeidentity.server import verify_citation
 
     monkeypatch.setattr(s2mod, "_BASE_BACKOFF", 0.0)
     s2_down = make_mock_s2_client(lambda r: httpx.Response(500, text="down"))
@@ -351,7 +351,7 @@ async def test_t9_ttl_matched_with_failed_database_is_24_hours(cache, polack_mul
 
 
 async def test_t9_ttl_no_match_is_24_hours(cache, monkeypatch):
-    from citation_mcp.server import verify_citation
+    from citeidentity.server import verify_citation
 
     crossref = make_mock_crossref_client(lambda r: httpx.Response(
         200, json={"status": "ok", "message": {"items": []}}))
@@ -365,7 +365,7 @@ async def test_t9_ttl_no_match_is_24_hours(cache, monkeypatch):
 
 
 def test_t9_cache_key_version_is_4():  # 3 until v1.1.0 (CM-112B b)
-    from citation_mcp import cache as cache_mod
+    from citeidentity import cache as cache_mod
 
     assert cache_mod._CACHE_KEY_VERSION == 4
 
@@ -375,16 +375,16 @@ def test_t9_cache_key_version_is_4():  # 3 until v1.1.0 (CM-112B b)
 # ---------------------------------------------------------------------------
 
 _RATE_VARS = {
-    "CITATION_MCP_RATE_SEMANTIC_SCHOLAR": ("semantic_scholar", 0.7),
-    "CITATION_MCP_RATE_CROSSREF_QUERY": ("crossref_query", 2.5),
-    "CITATION_MCP_RATE_CROSSREF_SINGLE": ("crossref_single", 8.0),
-    "CITATION_MCP_RATE_PUBMED": ("pubmed", 7.0),
-    "CITATION_MCP_BULK_BUDGET_SECONDS": ("bulk_budget_seconds", 210.0),  # CM-108D: was 240
+    "CITEIDENTITY_RATE_SEMANTIC_SCHOLAR": ("semantic_scholar", 0.7),
+    "CITEIDENTITY_RATE_CROSSREF_QUERY": ("crossref_query", 2.5),
+    "CITEIDENTITY_RATE_CROSSREF_SINGLE": ("crossref_single", 8.0),
+    "CITEIDENTITY_RATE_PUBMED": ("pubmed", 7.0),
+    "CITEIDENTITY_BULK_BUDGET_SECONDS": ("bulk_budget_seconds", 210.0),  # CM-108D: was 240
 }
 
 
 def test_t10_defaults_apply_when_unset():
-    from citation_mcp.config import load_rate_config
+    from citeidentity.config import load_rate_config
 
     cfg = load_rate_config({})
     for _, (attr, default) in _RATE_VARS.items():
@@ -393,7 +393,7 @@ def test_t10_defaults_apply_when_unset():
 
 @pytest.mark.parametrize("var", sorted(_RATE_VARS))
 def test_t10_each_variable_overrides(var):
-    from citation_mcp.config import load_rate_config
+    from citeidentity.config import load_rate_config
 
     attr, _ = _RATE_VARS[var]
     cfg = load_rate_config({var: "1.25"})
@@ -404,7 +404,7 @@ def test_t10_each_variable_overrides(var):
 @pytest.mark.parametrize("bad", ["0", "-1", "abc", "nan", "inf"])
 @pytest.mark.parametrize("var", sorted(_RATE_VARS))
 def test_t10_invalid_value_names_the_variable(var, bad):
-    from citation_mcp.config import ConfigError, load_rate_config
+    from citeidentity.config import ConfigError, load_rate_config
 
     with pytest.raises(ConfigError) as exc:
         load_rate_config({var: bad})
@@ -417,13 +417,13 @@ def test_t10_invalid_value_names_the_variable(var, bad):
 
 
 async def test_t10_process_pacing_uses_configured_rates(monkeypatch, tmp_path):
-    from citation_mcp.server import build_lifespan, build_process_pacing
+    from citeidentity.server import build_lifespan, build_process_pacing
 
     monkeypatch.setenv("CACHE_DB_PATH", str(tmp_path / "cache.db"))
     monkeypatch.setenv("NCBI_API_KEY", "test-ncbi-key")
     monkeypatch.setenv("SEMANTIC_SCHOLAR_API_KEY", "test-s2-key")
-    monkeypatch.setenv("CITATION_MCP_RATE_SEMANTIC_SCHOLAR", "0.5")
-    monkeypatch.setenv("CITATION_MCP_BULK_BUDGET_SECONDS", "90")
+    monkeypatch.setenv("CITEIDENTITY_RATE_SEMANTIC_SCHOLAR", "0.5")
+    monkeypatch.setenv("CITEIDENTITY_BULK_BUDGET_SECONDS", "90")
     pacing = build_process_pacing()
     assert pacing.semantic_scholar.rate == pytest.approx(0.5)
     assert pacing.crossref_query.rate == pytest.approx(2.5)
@@ -435,7 +435,7 @@ async def test_t10_process_pacing_uses_configured_rates(monkeypatch, tmp_path):
 
 
 def test_t10_keyless_pubmed_rate_stays_as_today(monkeypatch):
-    from citation_mcp.server import build_process_pacing
+    from citeidentity.server import build_process_pacing
 
     monkeypatch.delenv("NCBI_API_KEY", raising=False)
     assert build_process_pacing().pubmed.rate == pytest.approx(3.0)
@@ -462,7 +462,7 @@ V104_RESOLVED_KEYS = {"arxiv", "doi", "openalex", "pmid", "semantic_scholar"}
 
 
 async def test_t11_output_key_sets_unchanged(cache, polack_multi_db):
-    from citation_mcp.server import bulk_verify_citations, resolve_identifier, verify_citation
+    from citeidentity.server import bulk_verify_citations, resolve_identifier, verify_citation
 
     c = polack_multi_db
     kw = {k: v for k, v in c.items() if k != "crossref"}

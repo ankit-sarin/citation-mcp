@@ -13,10 +13,10 @@ import time
 import httpx
 import pytest
 
-from citation_mcp import server
-from citation_mcp.cache import Cache
-from citation_mcp.databases import arxiv, crossref, openalex, pubmed, semantic_scholar
-from citation_mcp.scoring import _title_similarity, normalize_title
+from citeidentity import server
+from citeidentity.cache import Cache
+from citeidentity.databases import arxiv, crossref, openalex, pubmed, semantic_scholar
+from citeidentity.scoring import _title_similarity, normalize_title
 
 A = dict(
     doi="10.1000/aaa", pmid="11111111", arxiv="2101.00001", oa="W111", s2="s2aaa",

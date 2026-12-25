@@ -11,7 +11,7 @@ with the stdlib `xml.etree.ElementTree`.
 Rate limit: NCBI allows 10 req/sec with an API key (3 req/sec without). The
 client caps concurrency with a semaphore and, since v1.0.5, spaces every
 attempt (retries included) with a RatePacer: 3 req/sec keyless, and with a key
-the configured CITATION_MCP_RATE_PUBMED (default 7, leaving headroom on the
+the configured CITEIDENTITY_RATE_PUBMED (default 7, leaving headroom on the
 shared key).
 """
 
@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 
 _BASE_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 _DEFAULT_TIMEOUT = 15.0
-_TOOL_NAME = "citation-mcp"
+_TOOL_NAME = "citeidentity"
 
 _MAX_RETRIES = 3
 _BASE_BACKOFF = 1.0
@@ -279,7 +279,7 @@ class PubMedClient:
             base_url=base_url,
             timeout=timeout,
             transport=transport,
-            headers={"User-Agent": f"citation-mcp/{__version__} (mailto:{self._email})"},
+            headers={"User-Agent": f"citeidentity/{__version__} (mailto:{self._email})"},
         )
 
     def _params(self, **extra: Any) -> dict[str, Any]:
