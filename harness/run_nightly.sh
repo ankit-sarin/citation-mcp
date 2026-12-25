@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Nightly citeidentity validation harness run (invoked by cron at 09:30 UTC).
+# Nightly CiteIdentity validation harness run (invoked by cron at 09:30 UTC).
 # Writes a timestamped report to harness/reports/. Exits 0 on gate pass,
 # non-zero on gate fail / auth fail / orchestration error. cron captures
 # stdout+stderr to ~/logs/citeidentity_cron.log.

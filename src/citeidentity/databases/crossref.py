@@ -54,7 +54,7 @@ def _earliest_year(item: dict) -> int | None:
 
 
 def _normalize_record(item: dict) -> dict:
-    """Convert a raw Crossref work record into the citeidentity normalized shape."""
+    """Convert a raw Crossref work record into the CiteIdentity normalized shape."""
     raw_doi = item.get("DOI") or ""
     doi = normalize_doi(raw_doi) if raw_doi else None
 

@@ -121,7 +121,7 @@ def _all_pass_rows(n: int = 3) -> list[RowComparisonResult]:
 def test_report_contains_required_sections():
     text = build_report(_make_inputs(_all_pass_rows()))
     for header in (
-        "# citeidentity validation report",
+        "# CiteIdentity validation report",
         "## Overall result",
         "## Latency",
         "## Snapshot verdict distribution",

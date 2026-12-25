@@ -1,4 +1,4 @@
-"""End-to-end orchestration for the citeidentity validation harness.
+"""End-to-end orchestration for the CiteIdentity validation harness.
 
 run_validation() composes:
   * OAuth client (harness/oauth_client.py)

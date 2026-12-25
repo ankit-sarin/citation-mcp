@@ -1,4 +1,4 @@
-"""Streamable HTTP transport for citeidentity with CVE-driven middleware.
+"""Streamable HTTP transport for CiteIdentity with CVE-driven middleware.
 
 Composition:
   outer Starlette app
@@ -201,7 +201,7 @@ def build_http_app(
         required_scopes=[],
     )
     mcp = FastMCP(
-        name="citeidentity",
+        name="CiteIdentity",
         stateless_http=True,
         token_verifier=verifier,
         auth=auth_settings,

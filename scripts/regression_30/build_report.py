@@ -36,7 +36,7 @@ def render() -> str:
     a("## Run metadata")
     a("")
     a(f"- Generated at: `{run['generated_at']}`")
-    a(f"- citeidentity version at baseline: `{run['citeidentity_version']}`")
+    a(f"- CiteIdentity version at baseline: `{run['citeidentity_version']}`")
     a(f"- Total rows processed: {len(rows)}")
     a(f"- row_030 path determination: **Path {run['row_030_path']}**")
     r030_resp = json.loads((RESP_DIR / "row_030.json").read_text())

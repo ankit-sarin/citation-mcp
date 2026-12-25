@@ -1,4 +1,4 @@
-"""citeidentity CLI — dispatches to stdio or HTTP transport.
+"""CiteIdentity CLI — dispatches to stdio or HTTP transport.
 
 Default transport is stdio (preserves all existing local-Claude-Code harness
 behavior). --transport http boots a Starlette + uvicorn app exposing OAuth
@@ -51,7 +51,7 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(
         prog="citeidentity",
-        description="citeidentity server: stdio MCP (default) or HTTP transport.",
+        description="CiteIdentity server: stdio MCP (default) or HTTP transport.",
     )
     parser.add_argument(
         "--transport",

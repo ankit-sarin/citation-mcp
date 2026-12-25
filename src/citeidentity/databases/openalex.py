@@ -85,7 +85,7 @@ def _split_name(display_name: str) -> dict:
 
 
 def _normalize_record(item: dict) -> dict:
-    """Convert a raw OpenAlex Work into the citeidentity normalized shape."""
+    """Convert a raw OpenAlex Work into the CiteIdentity normalized shape."""
     raw_doi = item.get("doi") or ""
     if raw_doi:
         doi = normalize_doi(raw_doi)

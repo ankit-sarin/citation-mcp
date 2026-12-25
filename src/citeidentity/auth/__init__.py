@@ -1,1 +1,1 @@
-"""OAuth 2.1 authorization-server pieces for citeidentity HTTP transport."""
+"""OAuth 2.1 authorization-server pieces for CiteIdentity HTTP transport."""

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to citation-mcp are documented in this file.
+All notable changes to CiteIdentity (formerly citation-mcp) are documented in this file.
 
 For release history prior to v0.3.3, see the project's unified planning
 documents. Source-pin versions (`pyproject.toml`, `__version__`) were not

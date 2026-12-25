@@ -1,5 +1,5 @@
 """Phase 2.D ground-truth harness — run 30 primary + 4 backup inputs through
-citeidentity via stdio, capture raw verifyCitation responses to disk for
+CiteIdentity via stdio, capture raw verifyCitation responses to disk for
 Phase 2.E review.
 
 No assertions made here. Each row's full response is preserved verbatim

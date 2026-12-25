@@ -1,4 +1,4 @@
-"""OAuth 2.1 PKCE client for the citeidentity harness."""
+"""OAuth 2.1 PKCE client for the CiteIdentity harness."""
 
 from __future__ import annotations
 

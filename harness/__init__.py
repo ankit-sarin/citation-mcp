@@ -1,1 +1,1 @@
-"""citeidentity harness — OAuth client + (later) connector contract validator."""
+"""CiteIdentity harness — OAuth client + (later) connector contract validator."""

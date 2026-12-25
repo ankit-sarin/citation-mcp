@@ -1,4 +1,4 @@
-"""Streamable-HTTP MCP client for the citeidentity validation harness.
+"""Streamable-HTTP MCP client for the CiteIdentity validation harness.
 
 Single async entry point — `call_bulk_with_refresh_retry` — that opens a
 transport, invokes `bulkVerifyCitations`, and retries once on a 401 after

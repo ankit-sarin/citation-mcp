@@ -142,7 +142,7 @@ export SEMANTIC_SCHOLAR_API_KEY=...
 
 ### Request pacing and time budget
 
-citeidentity spaces its requests to Crossref, PubMed and Semantic Scholar and gives every
+CiteIdentity spaces its requests to Crossref, PubMed and Semantic Scholar and gives every
 tool call a time budget. The pacing is per process: within one server process, every
 tool call and request, in both the HTTP and the stdio transport, draws on the same
 per-database pacing, however many citations or calls are in flight. It does not reach
@@ -185,7 +185,7 @@ skipped by the budget is not cached at all.
 
 httpx logs each outbound request URL at INFO. NCBI E-utilities and OpenAlex
 authenticate via `api_key=` query params, which would otherwise leak the
-key into log files and terminal scrollback. On package import, citeidentity
+key into log files and terminal scrollback. On package import, CiteIdentity
 installs `QueryParamRedactionFilter` on the `httpx` logger; sensitive query
 values (`api_key`, `apikey`, `api-key`, `key`, `token`, `access_token`,
 `refresh_token`, `client_secret`) are rewritten to `***` before emission.
@@ -260,7 +260,7 @@ JWKS — this is intentional and documented).
 
 ## Citation
 
-If you use citeidentity in your research, please cite the archived release on Zenodo.
+If you use CiteIdentity in your research, please cite the archived release on Zenodo.
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24215783.svg)](https://doi.org/10.5281/zenodo.24215783)
 
@@ -277,9 +277,9 @@ Example: Sarin A. citeidentity: self-hosted MCP server for citation verification
 
 ## Acknowledgements
 
-citeidentity queries Crossref, PubMed (NCBI E-utilities), OpenAlex, Semantic Scholar and arXiv. We thank each of them for providing open scholarly metadata.
+CiteIdentity queries Crossref, PubMed (NCBI E-utilities), OpenAlex, Semantic Scholar and arXiv. We thank each of them for providing open scholarly metadata.
 
-Semantic Scholar data are used under the Semantic Scholar API License Agreement. Work that uses citeidentity should cite:
+Semantic Scholar data are used under the Semantic Scholar API License Agreement. Work that uses CiteIdentity should cite:
 
 Kinney R, Anastasiades C, Authur R, et al. The Semantic Scholar Open Data Platform. arXiv. 2023. arXiv:2301.10140. doi:10.48550/arXiv.2301.10140
 

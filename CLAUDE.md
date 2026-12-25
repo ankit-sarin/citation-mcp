@@ -1,8 +1,8 @@
-# citeidentity — Architectural Notes
+# CiteIdentity — Architectural Notes
 
 ## Project purpose
 
-citeidentity is a self-hosted MCP server providing citation tools that gap-fill
+CiteIdentity is a self-hosted MCP server providing citation tools that gap-fill
 against Anthropic's hosted PubMed connector and `web_fetch`. It is the Python
 implementation on the DGX Spark, eventually exposed via Cloudflare Tunnel to
 `claude.ai` as a custom connector. The repo is implementer-side only —

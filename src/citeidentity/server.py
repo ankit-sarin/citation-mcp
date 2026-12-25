@@ -1,4 +1,4 @@
-"""MCP server (stdio) for citeidentity.
+"""MCP server (stdio) for CiteIdentity.
 
 Phase 1.B tools:
   - verifyCitation        — multi-DB verification with Layer 3 canonical merge
@@ -238,7 +238,7 @@ def register_tools(target: FastMCP) -> None:
     )(resolve_identifier_tool)
 
 
-mcp = FastMCP("citeidentity", lifespan=_app_lifespan)
+mcp = FastMCP("CiteIdentity", lifespan=_app_lifespan)
 
 
 # ---------------------------------------------------------------------------

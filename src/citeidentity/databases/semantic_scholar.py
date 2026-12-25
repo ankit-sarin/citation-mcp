@@ -61,7 +61,7 @@ def _split_name(display_name: str) -> dict:
 
 
 def _normalize_record(item: dict) -> dict:
-    """Convert a raw Semantic Scholar paper into the citeidentity normalized shape."""
+    """Convert a raw Semantic Scholar paper into the CiteIdentity normalized shape."""
     ext = item.get("externalIds") or {}
     raw_doi = ext.get("DOI") or ""
     doi = normalize_doi(raw_doi) if raw_doi else None
