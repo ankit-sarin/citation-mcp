@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import itertools
 import json
+import tempfile
 from typing import Any, Callable
 
 import httpx
+import pytest
 import pytest_asyncio
 
 from citeidentity.cache import Cache
@@ -14,6 +17,37 @@ from citeidentity.databases.crossref import CrossrefClient
 from citeidentity.databases.openalex import OpenAlexClient
 from citeidentity.databases.pubmed import PubMedClient
 from citeidentity.databases.semantic_scholar import SemanticScholarClient
+
+from . import _isolation
+
+# ---------------------------------------------------------------------------
+# Database isolation, for every test (see _isolation.py)
+# ---------------------------------------------------------------------------
+
+_isolation.install()
+_test_number = itertools.count()
+
+
+@pytest.fixture(autouse=True)
+def isolated_databases(tmp_path_factory):
+    """Point every default database path, the home folder and tempfile into pytest's temporary
+    folder, whatever the environment was, then fail the test if the check recorded anything."""
+    base = tmp_path_factory.getbasetemp()
+    _isolation.set_root(base)
+    _isolation.violations.clear()
+    own = base / "isolated" / str(next(_test_number))  # one per test, so no cache is shared
+    (base / "isolated").mkdir(exist_ok=True)
+    with pytest.MonkeyPatch.context() as mp:  # its own, so a test's undo() cannot lift it
+        mp.setenv("HOME", str(own))
+        for variable in _isolation.DB_VARIABLES:
+            mp.setenv(variable, str(own / f"{variable.lower()}.db"))
+        mp.setenv("TMPDIR", str(base / "isolated"))
+        mp.setattr(tempfile, "tempdir", str(base / "isolated"))
+        yield
+    found = list(_isolation.violations)
+    _isolation.violations.clear()
+    if found:
+        pytest.fail("; ".join(found), pytrace=False)
 
 # ---------------------------------------------------------------------------
 # Canonical Polack et al. 2020 NEJM record, per-DB raw shape
