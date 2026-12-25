@@ -131,8 +131,8 @@ wheels = [
 ]
 
 [[package]]
-name = "citation-mcp"
-version = "1.1.0"
+name = "citeidentity"
+version = "1.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiosqlite" },
@@ -155,7 +155,7 @@ dev = [
 requires-dist = [
     { name = "aiosqlite", specifier = ">=0.20" },
     { name = "httpx", specifier = ">=0.27" },
-    { name = "mcp", extras = ["cli"], specifier = ">=1.23.0" },
+    { name = "mcp", extras = ["cli"], specifier = ">=1.23.0,<2" },
     { name = "pyjwt", specifier = ">=2.10" },
     { name = "python-dateutil", specifier = ">=2.8" },
     { name = "rapidfuzz", specifier = ">=3.6" },
