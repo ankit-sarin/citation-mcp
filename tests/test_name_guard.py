@@ -23,7 +23,7 @@ ALLOWED = {
     "docs/READOUT_CM112B.md": 1,
     "docs/READOUT_CM112C.md": 1,
     "docs/RELEASE_1.1.0_STEPS.md": 27,
-    "docs/RELEASE_1.2.0_STEPS.md": 93,
+    "docs/RELEASE_1.2.0_STEPS.md": 92,
     # "Formerly" lines.
     "CITATION.cff": 1,
     "README.md": 1,

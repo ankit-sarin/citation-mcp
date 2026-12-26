@@ -284,6 +284,10 @@ Step 13g waits 300 seconds.
 | 14f | **PI only** | `git -C ~/projects/hello-ai-v2 merge --ff-only citeidentity-rename` | `Fast-forward` and a list of files |
 | 14g | **PI only** | `sudo systemctl restart hello-ai` | nothing. Its guard then protects the new folder |
 | 14h | either | `systemctl is-active hello-ai` | `active` |
+| 14ha | either | `sleep 10; systemctl show hello-ai -p ActiveState -p NRestarts` | `ActiveState=active` and `NRestarts=0`, in any order |
+| 14hb | either | `ss -tlnH 'sport = :7860'` | one line, listening on `127.0.0.1:7860` only |
+| 14hc | either | `grep -oE '^[0-9]+ https://[^/]*' <(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://hello.digitalsurgeon.dev/)` | `302 https://digitalsurgeon.cloudflareaccess.com` |
+| 14hd | **PI only**, not checked | In the Hello AI page, in agent mode, ask for one citation to be checked. | a verifyCitation call marked "ok" on server "citation", and a checked notice under the answer. The citation server starts at the first citation call, so the restart alone does not exercise the launcher. |
 | 14i | either | `git -C ~/projects/hello-ai-v2 push origin main` | `main -> main` |
 | 14j | either | `bash ~/scripts/service_health_check.sh; echo "exit $?"` | `exit 0` and no `ALERT` line. On an alert it also sends an email |
 | 14k | either | `grep -h citeidentity ~/logs/service_health_$(date +%Y%m%d)_*.log` | four lines, all starting `PASS` |
@@ -320,8 +324,8 @@ The worktree repair is now steps 4c to 4e. The number 16 is kept so that later n
 - **This project:** the files in 17c; and, not tracked by git, `data/archive-1.1.0-*`, `.venv-1.1.0`,
   `harness/reports`, `data/regression_30_baseline`, `primer-history`, and until section G is done
   `primer.md` and `.claude/settings.local.json`.
-- **dgx-infra:** `ops/`, `docs/` and `tools/r4b_replica.py`, which are records; the backup artifact
-  name `citation-mcp-tokens.json.age` in `snapshot/root_tier.py`, if its brief keeps it.
+- **dgx-infra:** only `ops/` and `docs/`, which are records. The tool script and the backup artifact
+  name were renamed on the branch (`bf2a02d`).
 - **hello-ai-v2:** everything about its own pinned copy of version 1.1.0, which keeps its name
   (`citation/`, `config/mcp_servers.json`, `mcp_tools.py`, `tests/`), and `docs/`, `CLAUDE.md` and
   `primer.md`.
@@ -492,3 +496,4 @@ Listed, not solved here. None of them stops the service.
   test for the tool names, which do not change.
 - **Project plans** in claude.ai.
 - **Hello AI's pin:** its private copy of 1.1.0 keeps the old name and settings until its next version.
+  Its branch `next` is brought up to date by merging `main` into it, and is never rebased.
