@@ -233,3 +233,23 @@ All times UTC, December 26, 2026. Outputs are quoted from the PI's terminal.
 6. Runbook corrections owed before this runbook is reused: search /etc case-insensitively
    for every spelling before step 8ae; give the /etc commit command with an explicit author;
    state the MacBook's ssh host alias for 13f and check for an existing forward first.
+
+## After the window
+
+Window end. Step 17a first ran at about 01:56 UTC, the fix was committed at about 01:57
+UTC, and the re-run printed nothing at about 01:58 UTC. These are the times the PI sent
+each output to the architect, not clock readings from the DGX.
+
+PI rulings (December 25, 2026 Pacific):
+1. Push main now. main was pushed to origin at a7a45b5 before the release. Until the
+   repository is renamed at release, the public repository still carries its old name and
+   the README's repository address does not resolve.
+2. The fix for new sign-in stores being created as mode 644 is deferred to 1.2.1. The live
+   store was set to 600 by hand during the window.
+
+Port 8080 (CI-12): one process, MainPID and listener the same, working directory
+~/projects/citeidentity, started through that folder's .venv. A VS Code Ports label showing
+the old folder at about 01:45 UTC was stale.
+
+Still to merge before release: this branch is ahead of main by the record commits and the
+name-guard allowance. They reach the live tree by a fast-forward the PI runs.

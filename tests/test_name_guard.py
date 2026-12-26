@@ -24,6 +24,7 @@ ALLOWED = {
     "docs/READOUT_CM112C.md": 1,
     "docs/RELEASE_1.1.0_STEPS.md": 27,
     "docs/RELEASE_1.2.0_STEPS.md": 92,
+    "docs/WINDOW_RECORD_1.2.0.md": 3,
     # "Formerly" lines.
     "CITATION.cff": 1,
     "README.md": 1,
