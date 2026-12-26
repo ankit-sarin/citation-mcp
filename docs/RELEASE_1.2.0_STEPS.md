@@ -13,14 +13,18 @@ then use section C.
 - The file, crontab, `/etc`, worktree and release-text commands, and their way back, were rehearsed on a
   throwaway copy with a made-up `override.conf`. The service, network and account steps were not.
 
-**When to run it.** Start after 13:45 UTC, once the morning digest has gone out, and finish section B
-before 09:30 UTC the next day, when the nightly harness runs. Two other times matter:
+**If the window overruns** the timing rule in section A:
 
-- **00:00, 06:00, 12:00 and 18:00 UTC**: the health check. It sends an alert email if it runs between
-  step 2a and step 14c. Such an email is expected and needs no action.
-- **10:45 UTC**: the root backup. If steps 8 and 14 are not both done, or both undone, by then, it fails.
+- The health check sends an alert email if it runs between steps 2a and 14c. That email needs no action
+  of its own: finish the window or undo it.
+- The root backup fails if only one of steps 8 and 14 is done when it runs.
 
 ## A. Before the day
+
+Start the window after a health-check run and finish it before the next one (the check runs at 00:00, 06:00, 12:00 and 18:00 UTC). The window must be complete, or fully undone, before the nightly harness at 09:30 UTC and the root backup at 10:45 UTC.
+
+The window is held on December 25, 2026, Pacific time. The reference nights are December 23, 24 and 25,
+2026, all gate PASS.
 
 | # | Who | Step | It should print |
 |---|---|---|---|
@@ -28,8 +32,8 @@ before 09:30 UTC the next day, when the nightly harness runs. Two other times ma
 | A2 | either | `curl -s -o /dev/null -w '%{http_code}\n' https://citeidentity.digitalsurgeon.dev/healthz` | `421`: the route works, and the old server refuses the new name |
 | A3 | either | `grep -o 'https://[^/]*' <(curl -s -o /dev/null -w '%{redirect_url}' https://citeidentity.digitalsurgeon.dev/oauth/authorize)` | `https://digitalsurgeon.cloudflareaccess.com`. **Anything else: do not start the window** |
 | A4 | either | `mkdir -p ~/scratch/citeidentity-window` | nothing |
-| A5 | either | `grep -H 'v1.0 gate' ~/projects/citation-mcp/harness/reports/report_$(date -u +%Y%m%d)T*.md` | one line for today ending `PASS` |
-| A6 | either | `grep -H '^  "verdict"' /var/backups/dgx-secrets/$(date -u +%Y%m%d)T*/manifest.json /var/backups/dgx-snapshots/user/$(date -u +%Y%m%d)T*/manifest.json` | two lines for today, both `"verdict": "ok"` |
+| A5 | either | `grep -H 'v1.0 gate' ~/projects/citation-mcp/harness/reports/report_2026122[345]T*.md` | three lines, for December 23, 24 and 25, all ending `PASS` |
+| A6 | either | `grep -H '^  "verdict"' /var/backups/dgx-secrets/20261225T*/manifest.json /var/backups/dgx-snapshots/user/20261225T*/manifest.json` | two lines, both `"verdict": "ok"`: the backups of December 25 |
 | A7 | **PI only**, not checked | `sudo git -C /etc status --short -- citation-mcp systemd/system` | nothing. Otherwise settle those changes first |
 | A8 | **PI only**, not checked | `sudo git -C /etc diff --cached --name-only` | nothing: no other change is waiting to be committed |
 | A9 | either | `git -C ~/worktrees/citeidentity-v120 status -sb` | one line starting `## v1.2.0-rename` |
@@ -74,12 +78,18 @@ Current crontab line:
 | 3b | **PI only** | `cp -a ~/projects/citation-mcp/data/*.db* ~/projects/citation-mcp/data/archive-1.1.0-*/` | nothing |
 | 3c | either | `cd ~/projects/citation-mcp/data && for f in *.db*; do cmp "$f" archive-1.1.0-*/"$f" && echo "same $f"; done; cd ~` | `same cache.db` and `same oauth.db`, and one line for each side file still present |
 
-### 4. Move the folder
+### 4. Move the folder and repair the worktrees
+
+Between 4a and 4c, git commands inside `~/worktrees/citation-mcp-v110` and
+`~/worktrees/citeidentity-v120` fail with `not a git repository`. Nothing is lost.
 
 | # | Who | Step | It should print |
 |---|---|---|---|
 | 4a | **PI only** | `mv -T ~/projects/citation-mcp ~/projects/citeidentity` | nothing |
 | 4b | either | `ls -d ~/projects/citeidentity/.git ~/projects/citation-mcp` | the first path, and `No such file or directory` for the second |
+| 4c | either | `git -C ~/projects/citeidentity worktree repair` | two lines starting `repair:`, one for each worktree |
+| 4d | either | `git -C ~/worktrees/citeidentity-v120 status -sb` | one line starting `## v1.2.0-rename` |
+| 4e | either | `git -C ~/worktrees/citation-mcp-v110 status -sb` | `## v1.1.0-dev...origin/v1.1.0-dev` |
 
 ### 5. Bring in the 1.2.0 code
 
@@ -290,16 +300,9 @@ New line:
 | 15b | either | `crontab ~/scratch/citeidentity-window/crontab.after` | nothing |
 | 15c | either | `diff ~/scratch/citeidentity-window/crontab.before <(crontab -l)` | one changed line: the old nightly line, and the new one above |
 
-### 16. Repair the worktrees
+### 16. Moved
 
-From step 4 until here, git commands inside `~/worktrees/citation-mcp-v110` and
-`~/worktrees/citeidentity-v120` fail with `not a git repository`. Nothing is lost.
-
-| # | Who | Step | It should print |
-|---|---|---|---|
-| 16a | either | `git -C ~/projects/citeidentity worktree repair` | two lines starting `repair:`, one for each worktree |
-| 16b | either | `git -C ~/worktrees/citeidentity-v120 status -sb` | one line starting `## v1.2.0-rename` |
-| 16c | either | `git -C ~/worktrees/citation-mcp-v110 status -sb` | `## v1.1.0-dev...origin/v1.1.0-dev` |
+The worktree repair is now steps 4c to 4e. The number 16 is kept so that later numbers do not change.
 
 ### 17. Search for the old name
 
@@ -334,7 +337,7 @@ there, and run every row to the end.**
 
 | Last step finished | Start at |
 |---|---|
-| 14, 15, 16 or 17 | R1 |
+| 14, 15 or 17 | R1 |
 | 13 | R7 |
 | 12 | R11 |
 | 9, 10 or 11, or 8 | R12 |
@@ -384,7 +387,7 @@ No rebuild is needed. Nothing is deleted, so 1.2.0 can be brought back later.
 | R29 | **PI only** | `git -C ~/projects/citeidentity switch --detach 036ef01` | `HEAD is now at 036ef01` |
 | R30 | either | `ls ~/projects/citeidentity/src/citation_mcp/cli.py` | the path: the old package is back |
 | R31 | **PI only** | `mv -T ~/projects/citeidentity ~/projects/citation-mcp` | nothing |
-| R32 | either | `git -C ~/projects/citation-mcp worktree repair` | nothing, or lines starting `repair:` |
+| R32 | either | `git -C ~/projects/citation-mcp worktree repair && git -C ~/worktrees/citeidentity-v120 status -sb && git -C ~/worktrees/citation-mcp-v110 status -sb` | two lines starting `repair:` (none if 4c was never run), then `## v1.2.0-rename` and `## v1.1.0-dev...origin/v1.1.0-dev` |
 | R33 | either | `ls -l ~/projects/citation-mcp/data ~/projects/citation-mcp/.venv/bin/citation-mcp` | `cache.db`, `oauth.db` and the command |
 | R34 | **PI only** | `sudo systemctl enable --now citation-mcp` | `Created symlink` and the path |
 | R35 | either | `sleep 10; systemctl show citation-mcp -p ActiveState -p NRestarts -p UnitFileState` | `ActiveState=active`, `NRestarts=0`, `UnitFileState=enabled` |
